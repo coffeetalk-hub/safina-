@@ -88,7 +88,10 @@ export function makeCrud<S extends z.ZodTypeAny>(cfg: CrudConfig<S>) {
 export const zStr = (max = 200) => z.string().trim().min(1).max(max);
 export const zOptStr = (max = 500) => z.string().trim().max(max).nullable().optional().transform((v) => (v === "" ? null : v ?? null));
 export const zMoney = z.coerce.number().min(0).default(0);
+// `.optional()` (not a `z.undefined()` member) so a field the form left out — e.g. one hidden
+// by `visibleWhen` — is accepted: Zod 4 rejects a missing key unless the schema is optional.
 export const zDate = z
-  .union([z.string(), z.date(), z.null(), z.undefined()])
+  .union([z.string(), z.date(), z.null()])
+  .optional()
   .transform((v) => (v ? new Date(v) : null));
 export const zBool = z.coerce.boolean().default(false);

@@ -93,8 +93,14 @@ export function EntityDialog<T extends FieldValues>({ open, onOpenChange, title,
       if ((f.type === "text" || f.type === "email" || f.type === "textarea") && v === "") payload[f.name] = f.required ? "" : null;
       if (f.type === "date" && v === "") payload[f.name] = null;
     }
-    const res = await action(payload);
-    setLoading(false);
+    let res: ActionResult;
+    try {
+      res = await action(payload);
+    } catch {
+      res = { ok: false, error: "UNKNOWN" };
+    } finally {
+      setLoading(false);
+    }
     if (res.ok) {
       const savedId = (res.data as { id?: string } | null)?.id ?? attach?.entityId ?? null;
       if (attach && savedId && pending.files.length) {
@@ -107,7 +113,9 @@ export function EntityDialog<T extends FieldValues>({ open, onOpenChange, title,
       router.refresh();
     } else {
       // Mark each field with its own message, and say the same thing in the toast.
-      for (const i of res.issues ?? []) form.setError(i.path as Path<T>, { message: errorText.issue(i) });
+      // Only fields on screen: an error on a hidden field can't be seen or cleared, and would block every later Save.
+      const shown = new Set(fields.filter((f) => f.type !== "hidden" && isVisible(f, form.getValues() as Record<string, unknown>)).map((f) => f.name));
+      for (const i of res.issues ?? []) if (shown.has(i.path)) form.setError(i.path as Path<T>, { message: errorText.issue(i) });
       toast.error(errorText(res));
     }
   };
@@ -120,7 +128,14 @@ export function EntityDialog<T extends FieldValues>({ open, onOpenChange, title,
           {description && <DialogDescription>{description}</DialogDescription>}
         </DialogHeader>
         <Form {...form}>
-          <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+          <form
+            onSubmit={(e) => {
+              // Drop the server's errors from the last try, so they can't stop this one; the field rules run again.
+              form.clearErrors();
+              return form.handleSubmit(onSubmit)(e);
+            }}
+            className="space-y-4"
+          >
             <div className={cn("grid gap-4", columns === 2 && "sm:grid-cols-2")}>
               {fields.map((f) => {
                 if (f.type === "hidden") return null;
