@@ -16,7 +16,7 @@ import { switchCompanyAction, switchLocaleAction } from "./actions";
 import type { NavGroup } from "./nav-config";
 
 export type HeaderProps = {
-  user: { nameAr: string; nameEn: string; email: string };
+  user: { nameAr: string; nameEn: string; email: string; photoUrl?: string | null };
   companies: { id: string; nameAr: string; nameEn: string }[];
   activeCompanyId: string;
   unread: number;
@@ -106,7 +106,7 @@ export function Header({ user, companies, activeCompanyId, unread, permissions, 
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <Button variant="ghost" className="gap-2 px-2">
-              <Avatar name={name} />
+              <Avatar name={name} src={user.photoUrl} />
               <span className="hidden md:inline max-w-[140px] truncate">{name}</span>
             </Button>
           </DropdownMenuTrigger>

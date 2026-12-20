@@ -217,6 +217,8 @@ model User {
   lockedUntil     DateTime?
   lastLoginAt     DateTime?
   passwordChangedAt DateTime?
+  /// Personal photo, uploaded by the user from their profile.
+  photoKey        String?
   defaultCompanyId String?
   createdAt       DateTime  @default(now())
   updatedAt       DateTime  @updatedAt
@@ -681,6 +683,8 @@ model Employee {
   phone         String?
   addressAr     String?
   addressEn     String?
+  emergencyContactName  String?
+  emergencyContactPhone String?
   jobTitleAr    String?
   jobTitleEn    String?
   department    String?

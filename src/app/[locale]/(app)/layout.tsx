@@ -5,6 +5,7 @@ import { Header } from "@/components/shell/header";
 import { Sidebar } from "@/components/shell/sidebar";
 import { PunchProvider } from "@/components/punch/punch-context";
 import { punchState } from "@/modules/hr/punch";
+import { photoUrlFor } from "@/modules/foundation/profile/service";
 import { Link } from "@/i18n/navigation";
 import "@/modules/finance/register";
 
@@ -12,7 +13,8 @@ export default async function AppLayout({ children, params }: { children: React.
   const { locale } = await params;
   setRequestLocale(locale);
   const session = await requireSession();
-  const [companies, unread, punch] = await Promise.all([
+  const [me, companies, unread, punch] = await Promise.all([
+    prisma.user.findUnique({ where: { id: session.userId }, select: { photoKey: true } }),
     prisma.company.findMany({ where: { id: { in: session.companyIds }, isActive: true }, select: { id: true, nameAr: true, nameEn: true }, orderBy: { code: "asc" } }),
     prisma.notification.count({ where: { userId: session.userId, isRead: false } }),
     punchState(session),
@@ -32,7 +34,7 @@ export default async function AppLayout({ children, params }: { children: React.
       </aside>
       <div className="flex min-w-0 flex-1 flex-col">
         <Header
-          user={{ nameAr: session.nameAr, nameEn: session.nameEn, email: session.email }}
+          user={{ nameAr: session.nameAr, nameEn: session.nameEn, email: session.email, photoUrl: photoUrlFor(me?.photoKey ?? null) }}
           companies={companies}
           activeCompanyId={session.companyId}
           unread={unread}

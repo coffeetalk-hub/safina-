@@ -184,6 +184,7 @@
     "INVALID_FILE": "نوع الملف أو حجمه غير صالح",
     "REQUEST_NOT_PENDING": "هذا الطلب لم يعد قيد الانتظار",
     "NOT_APPROVER": "لست معتمدًا لهذه الخطوة",
+    "NO_EMPLOYEE_RECORD": "حسابك غير مرتبط بسجل موظف",
     "CANNOT_DELETE_SELF": "لا يمكنك حذف حسابك الخاص",
     "LAST_COMPANY": "يجب أن ينتمي المستخدم إلى شركة واحدة على الأقل",
     "NOT_DRAFT": "يمكن تعديل المسودات فقط",
@@ -387,6 +388,12 @@
     "Gender": {
       "MALE": "ذكر",
       "FEMALE": "أنثى"
+    },
+    "MaritalStatus": {
+      "SINGLE": "أعزب",
+      "MARRIED": "متزوج",
+      "DIVORCED": "مطلق",
+      "WIDOWED": "أرمل"
     },
     "EmployeeStatus": {
       "ACTIVE": "على رأس العمل",
@@ -820,7 +827,21 @@
       "changePassword": "تغيير كلمة المرور",
       "currentPassword": "كلمة المرور الحالية",
       "newPassword": "كلمة المرور الجديدة",
-      "passwordChanged": "تم تغيير كلمة المرور"
+      "passwordChanged": "تم تغيير كلمة المرور",
+      "uploadPhoto": "رفع صورة",
+      "changePhoto": "تغيير الصورة",
+      "removePhoto": "إزالة",
+      "photoHint": "PNG أو JPG أو WebP، حتى 2 ميغابايت.",
+      "photoTooLarge": "حجم الصورة أكبر من 2 ميغابايت",
+      "personalInfo": "المعلومات الشخصية",
+      "personalHint": "حدّث بيانات التواصل الخاصة بك. ما تحفظه هنا يظهر للموارد البشرية.",
+      "noEmployeeRecord": "حسابك غير مرتبط بسجل موظف بعد، لذا لا توجد معلومات شخصية لتعبئتها. اطلب من مدير النظام ربطه من الإدارة ← المستخدمون.",
+      "maritalStatus": "الحالة الاجتماعية",
+      "emergencyContactName": "اسم جهة الاتصال للطوارئ",
+      "emergencyContactPhone": "هاتف جهة الاتصال للطوارئ",
+      "employment": "بيانات الوظيفة",
+      "employmentHint": "تديرها الموارد البشرية. اطلب منها تصحيح أي خطأ.",
+      "jobTitle": "المسمى الوظيفي"
     }
   },
   "widgets": {

@@ -184,6 +184,7 @@
     "INVALID_FILE": "Invalid file type or size",
     "REQUEST_NOT_PENDING": "This request is no longer pending",
     "NOT_APPROVER": "You are not an approver for this step",
+    "NO_EMPLOYEE_RECORD": "Your login is not linked to an employee record",
     "CANNOT_DELETE_SELF": "You cannot delete your own account",
     "LAST_COMPANY": "A user must belong to at least one company",
     "NOT_DRAFT": "Only draft documents can be changed",
@@ -387,6 +388,12 @@
     "Gender": {
       "MALE": "Male",
       "FEMALE": "Female"
+    },
+    "MaritalStatus": {
+      "SINGLE": "Single",
+      "MARRIED": "Married",
+      "DIVORCED": "Divorced",
+      "WIDOWED": "Widowed"
     },
     "EmployeeStatus": {
       "ACTIVE": "Active",
@@ -820,7 +827,21 @@
       "changePassword": "Change password",
       "currentPassword": "Current password",
       "newPassword": "New password",
-      "passwordChanged": "Password changed"
+      "passwordChanged": "Password changed",
+      "uploadPhoto": "Upload photo",
+      "changePhoto": "Change photo",
+      "removePhoto": "Remove",
+      "photoHint": "PNG, JPG or WebP, up to 2 MB.",
+      "photoTooLarge": "The photo is larger than 2 MB",
+      "personalInfo": "Personal information",
+      "personalHint": "Keep your own contact details up to date. HR sees what you save here.",
+      "noEmployeeRecord": "Your login is not linked to an employee record yet, so there is no personal information to fill in. Ask an administrator to link it under Administration → Users.",
+      "maritalStatus": "Marital status",
+      "emergencyContactName": "Emergency contact name",
+      "emergencyContactPhone": "Emergency contact phone",
+      "employment": "Employment details",
+      "employmentHint": "Managed by HR. Ask HR to correct anything that is wrong.",
+      "jobTitle": "Job title"
     }
   },
   "widgets": {

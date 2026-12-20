@@ -25,7 +25,11 @@ export function AlertDescription({ className, ...props }: React.ComponentProps<"
   return <div className={cn("text-muted-foreground col-start-2 grid justify-items-start gap-1 text-sm [&_p]:leading-relaxed", className)} {...props} />;
 }
 
-export function Avatar({ name, className }: { name: string; className?: string }) {
+export function Avatar({ name, className, src }: { name: string; className?: string; /** Photo to show instead of the initials. */ src?: string | null }) {
+  if (src) {
+    // eslint-disable-next-line @next/next/no-img-element
+    return <img src={src} alt={name} className={cn("inline-block size-8 shrink-0 rounded-full object-cover", className)} />;
+  }
   const initials = name
     .split(" ")
     .filter(Boolean)
