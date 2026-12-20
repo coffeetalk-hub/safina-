@@ -16,7 +16,7 @@ export function Sidebar({ permissions, extraGroups = [], onNavigate }: { permiss
   return (
     <nav className="flex flex-col gap-4 p-3 text-sm">
       {groups.map((g) => {
-        const items = g.items.filter((i) => canSee(i.permission));
+        const items = g.items.filter((i) => canSee(i.permission) && canSee(i.requires));
         if (items.length === 0) return null;
         return (
           <div key={g.key}>

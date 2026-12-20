@@ -557,6 +557,7 @@ model Customer {
   salesOrders   SalesOrder[]
   itemPrices    CustomerItemPrice[]
   portalUsers   PortalUser[]
+  technicalProposals TechnicalProposal[]
 
   @@unique([companyId, code])
   @@index([companyId, nameEn])
@@ -1567,8 +1568,44 @@ model Opportunity {
 
   activities    Activity[]
   quotations    Quotation[]
+  technicalProposals TechnicalProposal[]
 
   @@index([companyId, stageId])
+}
+
+// ───────────────────────────── Technical proposals ─────────────────────────────
+
+enum ProposalStatus {
+  DRAFT
+  READY
+  SENT
+  ACCEPTED
+  REJECTED
+}
+
+/// Written by the technical team; the proposal itself is the uploaded file(s) in Attachment
+/// (entityType "TechnicalProposal"). Sales sees it in its own list and on the linked opportunity.
+model TechnicalProposal {
+  id            String         @id @default(cuid())
+  companyId     String
+  branchId      String?
+  number        String
+  title         String
+  customerId    String?
+  customer      Customer?      @relation(fields: [customerId], references: [id], onDelete: SetNull)
+  opportunityId String?
+  opportunity   Opportunity?   @relation(fields: [opportunityId], references: [id], onDelete: SetNull)
+  status        ProposalStatus @default(DRAFT)
+  proposalDate  DateTime       @db.Date
+  notes         String?
+  createdAt     DateTime       @default(now())
+  updatedAt     DateTime       @updatedAt
+  createdById   String?
+  updatedById   String?
+
+  @@unique([companyId, number])
+  @@index([companyId, status])
+  @@index([companyId, opportunityId])
 }
 
 enum ActivityType {

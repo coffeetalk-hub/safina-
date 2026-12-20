@@ -8,8 +8,8 @@ import {
   IdCard, CalendarCheck, TreePalm, HandCoins, Banknote, LogOut, SlidersHorizontal, CircleUserRound, FileText as FileText2,
 } from "lucide-react";
 
-/** `permission`: any one of the listed keys shows the item. */
-export type NavItem = { key: string; href: string; icon: LucideIcon; permission?: string | string[] };
+/** `permission`: any one of the listed keys shows the item. `requires`: a key the user must hold as well. */
+export type NavItem = { key: string; href: string; icon: LucideIcon; permission?: string | string[]; requires?: string };
 export type NavGroup = { key: string; items: NavItem[] };
 
 /** Sidebar structure. Modules 2–5 append their groups here. */
@@ -27,11 +27,19 @@ export const NAV: NavGroup[] = [
     items: [
       { key: "leads", href: "/sales/leads", icon: UserPlus, permission: "sales.lead:view" },
       { key: "pipeline", href: "/sales/pipeline", icon: KanbanSquare, permission: "sales.opportunity:view" },
+      // Sales people only: the technical team reaches the same list from its own group below.
+      { key: "salesTechnicalProposals", href: "/sales/technical-proposals", icon: FileBadge, permission: "technical.proposal:view", requires: "sales.opportunity:view" },
       { key: "quotations", href: "/sales/quotations", icon: FileSignature, permission: "sales.quotation:view" },
       { key: "salesOrders", href: "/sales/orders", icon: ShoppingCart, permission: "sales.order:view" },
       { key: "priceLists", href: "/sales/price-lists", icon: Tags, permission: "sales.priceList:view" },
       { key: "portalUsers", href: "/sales/portal-users", icon: Globe, permission: "sales.portal:view" },
       { key: "salesReports", href: "/sales/reports", icon: TrendingUp, permission: "sales.report:view" },
+    ],
+  },
+  {
+    key: "technical",
+    items: [
+      { key: "technicalProposals", href: "/technical/proposals", icon: FileBadge, permission: ["technical.proposal:create", "technical.proposal:edit"] },
     ],
   },
   {

@@ -55,7 +55,7 @@ const distinct = (body: string, pattern: RegExp) => new Set(body.match(pattern) 
 
 const HR_COMPANY_WIDE = ["/hr/employees", "/hr/attendance", "/hr/leave", "/hr/leave/balances", "/hr/leave/types", "/hr/payroll", "/hr/loans", "/hr/eosb", "/hr/documents", "/hr/contracts", "/hr/settings", "/hr/reports"];
 const PURCHASING_STAFF = ["/purchasing/rfq", "/purchasing/orders", "/purchasing/contracts", "/purchasing/evaluations", "/purchasing/reports"];
-const SALES_PAGES = ["/sales/leads", "/sales/pipeline", "/sales/quotations", "/sales/orders", "/sales/price-lists", "/sales/portal-users", "/sales/reports"];
+const SALES_PAGES = ["/sales/leads", "/sales/pipeline", "/sales/quotations", "/sales/orders", "/sales/price-lists", "/sales/portal-users", "/sales/reports", "/sales/technical-proposals"];
 const FINANCE_PAGES = ["/finance/journals", "/finance/ar/invoices", "/finance/ap/bills", "/finance/bank", "/finance/assets", "/finance/vat", "/finance/reports/trial-balance"];
 const ADMIN_PAGES = ["/foundation/users", "/foundation/roles", "/foundation/audit", "/foundation/settings", "/foundation/companies"];
 

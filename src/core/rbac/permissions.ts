@@ -22,6 +22,7 @@ export const RESOURCES: Record<string, string[]> = {
     "pettyCash", "asset", "vat", "zatca", "budget", "report",
   ],
   sales: ["lead", "opportunity", "quotation", "order", "priceList", "portal", "report"],
+  technical: ["proposal"],
   purchasing: ["request", "myRequest", "rfq", "order", "contract", "evaluation", "report"],
   hr: ["self", "employee", "contract", "document", "attendance", "leave", "payroll", "loan", "eosb", "wps", "report"],
 };
@@ -74,6 +75,16 @@ export const ROLE_TEMPLATES: Record<string, { nameAr: string; nameEn: string; pe
       ...byModule("sales", ["view", "create", "edit"]),
       ...forResources("foundation", ["customer", "item"], ["view", "create", "edit"]),
       ...forResources("finance", ["invoice", "receipt"], ["view", "create"]),
+      // Sales reads what the technical team prepares; it does not write it.
+      ...forResources("technical", ["proposal"], ["view"]),
+    ],
+  },
+  TECHNICAL: {
+    nameAr: "فني",
+    nameEn: "Technical",
+    permissions: () => [
+      ...forResources("technical", ["proposal"], ["view", "create", "edit", "delete"]),
+      ...forResources("foundation", ["customer"], ["view"]),
     ],
   },
   PURCHASING: {

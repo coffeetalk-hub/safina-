@@ -15,6 +15,7 @@ const ENTITY_RESOURCE: Record<string, string[]> = {
   EmployeeContract: ["hr.contract"], EmployeeDocument: ["hr.document"], LeaveRequest: ["hr.leave"], EmployeeLoan: ["hr.loan"], EndOfServiceCalc: ["hr.eosb"], PayrollRun: ["hr.payroll"],
   PurchaseRequest: ["purchasing.request"], Rfq: ["purchasing.rfq"], PurchaseOrder: ["purchasing.order"], VendorContract: ["purchasing.contract"], VendorEvaluation: ["purchasing.evaluation"],
   Lead: ["sales.lead"], Opportunity: ["sales.opportunity"], Quotation: ["sales.quotation"], SalesOrder: ["sales.order"],
+  TechnicalProposal: ["technical.proposal"],
 };
 /** Records an employee may own personally: the personal resource grants rights on their own rows only. */
 const OWNED_BY_SELF: Record<string, string> = { LeaveRequest: "hr.self", EmployeeLoan: "hr.self", PurchaseRequest: "purchasing.myRequest" };

@@ -22,14 +22,14 @@ describe("role templates", () => {
 
   it("keep salaries and employee files away from non-HR roles", () => {
     const hrOnly = ["hr.payroll:view", "hr.employee:view", "hr.eosb:view", "hr.document:view", "foundation.employee:view"];
-    for (const role of ["ACCOUNTANT", "FINANCE_MANAGER", "SALES", "PURCHASING", "EMPLOYEE", "APPROVER"]) {
+    for (const role of ["ACCOUNTANT", "FINANCE_MANAGER", "SALES", "TECHNICAL", "PURCHASING", "EMPLOYEE", "APPROVER"]) {
       for (const p of hrOnly) expect(perms(role).has(p), `${role}: ${p}`).toBe(false);
     }
   });
 
   it("keep administration with administrators", () => {
     const admin = ["foundation.user:view", "foundation.role:view", "foundation.audit:view", "foundation.settings:view", "foundation.company:view"];
-    for (const role of ["ACCOUNTANT", "FINANCE_MANAGER", "SALES", "PURCHASING", "HR", "EMPLOYEE", "APPROVER"]) {
+    for (const role of ["ACCOUNTANT", "FINANCE_MANAGER", "SALES", "TECHNICAL", "PURCHASING", "HR", "EMPLOYEE", "APPROVER"]) {
       for (const p of admin) expect(perms(role).has(p), `${role}: ${p}`).toBe(false);
     }
   });
@@ -38,6 +38,13 @@ describe("role templates", () => {
     for (const p of perms("SALES")) expect(p, p).not.toMatch(/^(hr|purchasing)\./);
     for (const p of perms("PURCHASING")) expect(p, p).not.toMatch(/^(hr|sales)\./);
     for (const p of perms("HR")) expect(p, p).not.toMatch(/^(finance|sales|purchasing)\./);
+    for (const p of perms("TECHNICAL")) expect(p, p).not.toMatch(/^(finance|sales|purchasing|hr)\./);
+  });
+
+  it("let the technical team write proposals and sales only read them", () => {
+    for (const a of ["view", "create", "edit", "delete"]) expect(perms("TECHNICAL").has(`technical.proposal:${a}`), a).toBe(true);
+    expect(perms("SALES").has("technical.proposal:view")).toBe(true);
+    for (const a of ["create", "edit", "delete"]) expect(perms("SALES").has(`technical.proposal:${a}`), a).toBe(false);
   });
 });
 

@@ -87,6 +87,7 @@
       "administration": "Administration",
       "finance": "Finance",
       "sales": "Sales & CRM",
+      "technical": "Technical",
       "purchasing": "Purchasing",
       "hr": "HR & Payroll"
     },
@@ -138,6 +139,8 @@
       "priceLists": "Price lists",
       "portalUsers": "Portal users",
       "salesReports": "Sales reports",
+      "salesTechnicalProposals": "Technical proposals",
+      "technicalProposals": "Technical proposals",
       "purchaseRequests": "Purchase requests",
       "rfq": "RFQs & comparison",
       "purchaseOrders": "Purchase orders",
@@ -510,6 +513,13 @@
       "EMAIL": "Email",
       "TASK": "Task",
       "NOTE": "Note"
+    },
+    "ProposalStatus": {
+      "DRAFT": "Draft",
+      "READY": "Ready",
+      "SENT": "Sent to client",
+      "ACCEPTED": "Accepted",
+      "REJECTED": "Rejected"
     },
     "QuoteStatus": {
       "DRAFT": "Draft",
@@ -1221,6 +1231,23 @@
       "vat": "VAT",
       "total": "Total",
       "paid": "Paid"
+    }
+  },
+  "technical": {
+    "customer": "Customer",
+    "opportunity": "Opportunity",
+    "preparedBy": "Prepared by",
+    "files": "Files",
+    "customerHint": "Left empty, the customer of the opportunity is used.",
+    "proposals": {
+      "title": "Technical proposals",
+      "hint": "Upload each technical proposal as a file and link it to its opportunity. The sales team sees it as soon as it is created.",
+      "salesHint": "Proposals prepared by the technical team. Open one to download its files.",
+      "new": "New technical proposal",
+      "newHint": "Attach the proposal file below. The sales team is notified when you save.",
+      "edit": "Edit technical proposal",
+      "noneForOpportunity": "No technical proposal for this opportunity yet.",
+      "noFiles": "No file uploaded yet"
     }
   },
   "portal": {

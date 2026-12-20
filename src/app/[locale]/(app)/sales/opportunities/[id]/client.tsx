@@ -22,8 +22,12 @@ type Opt = { value: string; label: string };
 type Activity = { id: string; type: string; subject: string; details: string | null; dueAt: string | null; doneAt: string | null; assigneeId: string | null; createdAt: string };
 type Opp = Record<string, unknown> & { id: string; titleAr: string; titleEn: string; amount: number; currencyCode: string; probability: number; expectedClose: string | null; stageId: string; customerId: string | null; ownerId: string | null; source: string | null; notes: string | null; closedAt: string | null; stage: { nameAr: string; nameEn: string; isWon: boolean; isLost: boolean }; customer: { id: string; nameAr: string; nameEn: string } | null; activities: Activity[]; quotations: { id: string; number: string; status: string; total: number; quoteDate: string }[] };
 
-export function OpportunityDetail({ opp, lookups, stages, users, can, canQuote, attachments, canAttach }: { opp: Opp; lookups: FinanceLookups; stages: Opt[]; users: Opt[]; can: { edit: boolean; delete: boolean }; canQuote: boolean; attachments: AttachmentItem[]; canAttach: { upload: boolean; delete: boolean } }) {
+type Proposal = { id: string; number: string; title: string; status: string; proposalDate: string; notes: string | null; files: { id: string; fileName: string }[] };
+const PROPOSAL_TONES: Record<string, "secondary" | "info" | "warning" | "success" | "destructive"> = { DRAFT: "secondary", READY: "info", SENT: "warning", ACCEPTED: "success", REJECTED: "destructive" };
+
+export function OpportunityDetail({ opp, lookups, stages, users, can, canQuote, attachments, canAttach, proposals, canPropose }: { opp: Opp; lookups: FinanceLookups; stages: Opt[]; users: Opt[]; can: { edit: boolean; delete: boolean }; canQuote: boolean; attachments: AttachmentItem[]; canAttach: { upload: boolean; delete: boolean }; /** null when the user may not read technical proposals */ proposals: Proposal[] | null; canPropose: boolean }) {
   const t = useTranslations("sales");
+  const tt = useTranslations("technical");
   const tf = useTranslations("fields");
   const tc = useTranslations("common");
   const te = useTranslations("enums");
@@ -79,6 +83,32 @@ export function OpportunityDetail({ opp, lookups, stages, users, can, canQuote, 
             )}
           </CardContent>
         </Card>
+        {proposals && (
+          <Card className="lg:col-span-3">
+            <CardHeader><CardTitle className="text-base flex items-center justify-between">{tt("proposals.title")} {canPropose && <Button size="sm" variant="outline" asChild><Link href={`/technical/proposals?new=1&opportunityId=${opp.id}${opp.customerId ? `&customerId=${opp.customerId}` : ""}`}><Plus /> {tt("proposals.new")}</Link></Button>}</CardTitle></CardHeader>
+            <CardContent>
+              {proposals.length === 0 ? <p className="text-sm text-muted-foreground">{tt("proposals.noneForOpportunity")}</p> : (
+                <ul className="text-sm divide-y">
+                  {proposals.map((p) => (
+                    <li key={p.id} className="py-2">
+                      <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                        <Link href={`/sales/technical-proposals?q=${encodeURIComponent(p.number)}`} className="text-primary hover:underline" dir="ltr">{p.number}</Link>
+                        <span className="min-w-0 flex-1 font-medium">{p.title}</span>
+                        <span dir="ltr">{formatDate(p.proposalDate, locale)}</span>
+                        <Badge variant={PROPOSAL_TONES[p.status] ?? "outline"}>{te(`ProposalStatus.${p.status}`)}</Badge>
+                      </div>
+                      {p.files.length === 0 ? <div className="mt-1 text-xs text-muted-foreground">{tt("proposals.noFiles")}</div> : (
+                        <ul className="mt-1 flex flex-wrap gap-x-4 gap-y-1">
+                          {p.files.map((f) => <li key={f.id}><a href={`/api/attachments/${f.id}`} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-primary hover:underline"><FileText className="size-3.5" /> {f.fileName}</a></li>)}
+                        </ul>
+                      )}
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </CardContent>
+          </Card>
+        )}
         <div className="lg:col-span-3"><AttachmentsPanel entityType="Opportunity" entityId={opp.id} items={attachments} canUpload={canAttach.upload} canDelete={canAttach.delete} /></div>
       </div>
       <EntityDialog open={edit} onOpenChange={setEdit} title={tc("edit")} size="lg" defaultValues={{ id: opp.id, titleAr: opp.titleAr, titleEn: opp.titleEn, customerId: opp.customerId ?? "", stageId: opp.stageId, amount: opp.amount, currencyCode: opp.currencyCode, expectedClose: opp.expectedClose?.slice(0, 10) ?? "", ownerId: opp.ownerId ?? "", source: opp.source ?? "", notes: opp.notes ?? "", lostReason: String(opp.lostReason ?? "") }} action={saveOpportunityAction} fields={[
