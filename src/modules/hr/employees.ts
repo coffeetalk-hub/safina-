@@ -86,6 +86,18 @@ export async function allowedEmployeeIds(session: AppSession, resource: HrOwnedR
   const me = await myEmployee(session);
   return me ? [me.id] : [];
 }
+/**
+ * Leave only: whose requests the user may read. HR sees everyone; anyone else sees their own
+ * and those of the people who report to them, so a line manager can open what they approve.
+ */
+export async function leaveViewScope(session: AppSession): Promise<{ all: boolean; own: string | null; team: string[] }> {
+  if (can(session, "hr.leave:view")) return { all: true, own: (await myEmployee(session))?.id ?? null, team: [] };
+  if (!can(session, "hr.self:view")) return { all: false, own: null, team: [] };
+  const me = await myEmployee(session);
+  if (!me) return { all: false, own: null, team: [] };
+  const team = await prisma.employee.findMany({ where: { companyId: session.companyId, managerId: me.id }, select: { id: true } });
+  return { all: false, own: me.id, team: team.map((e) => e.id) };
+}
 /** Resolves the employee a write applies to. Acting for someone else needs hr.<resource>:create and an employee of the active company. */
 export async function scopeEmployee(session: AppSession, resource: HrOwnedResource, employeeId: string | null | undefined) {
   if (can(session, `hr.${resource}:create`)) {

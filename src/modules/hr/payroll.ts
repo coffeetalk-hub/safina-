@@ -57,7 +57,7 @@ export async function calculateRun(session: AppSession, id: string) {
   const [emps, att, leaves, holidays] = await Promise.all([
     prisma.employee.findMany({ where: { companyId: session.companyId, status: { in: ["ACTIVE", "ON_LEAVE", "TERMINATED"] }, branchId: run.branchId ?? undefined, OR: [{ hireDate: null }, { hireDate: { lte: to } }], AND: [{ OR: [{ terminationDate: null }, { terminationDate: { gte: from } }] }] } }),
     monthSummary(session.companyId, y, m),
-    prisma.leaveRequest.findMany({ where: { companyId: session.companyId, status: "APPROVED", startDate: { lte: to }, endDate: { gte: new Date(Date.UTC(y, 0, 1)) } }, include: { leaveType: true } }),
+    prisma.leaveRequest.findMany({ where: { companyId: session.companyId, status: "APPROVED", leaveType: { kind: "LEAVE" }, startDate: { lte: to }, endDate: { gte: new Date(Date.UTC(y, 0, 1)) } }, include: { leaveType: true } }),
     prisma.publicHoliday.count({ where: { companyId: session.companyId, date: { gte: from, lte: to } } }),
   ]);
   void holidays;

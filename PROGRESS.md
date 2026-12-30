@@ -119,7 +119,7 @@ Legend: ✅ done · 🔄 in progress · ⬜ not started · ⚠️ needs your inp
 - ✅ All 13 HR pages AR/EN; employee file tabs + document add; employee self-service files leave → pending → HR approves from inbox → balance & attendance updated; HR direct reject; fill month; payroll run calculate → approve → post (journal) → pay (payment journal) → WPS CSV (14 bank rows) → payslip page + PDF; trial balance balanced after payroll; loan create → approve → disburse (journal); EOSB preview/save/PDF/cancel; settings + GOSI rates; reports incl. expiring; 18 Excel/PDF exports; cron document-alerts + notification; HR dashboard; EMPLOYEE role 403 on payroll and own-only leave list; mobile layout. Purchasing 56/56 and Sales 36/36 regressions pass; Finance 50/52 (the two misses are the cron checks in that script, which use the old sandbox secret).
 
 
-## Workflow requirements, stage 1: foundation 🔄 (built; not yet run against a database)
+## Workflow requirements, stage 1: foundation 🔄 (built; migration and department script run on a copy of production data, screens not clicked through)
 
 Source: "Safina ERP workflow requirements" from Operations Excellence. Stage 1 is what the other five workflows reuse.
 
@@ -139,12 +139,42 @@ Source: "Safina ERP workflow requirements" from Operations Excellence. Stage 1 i
 - ✅ Unit tests: approver choice and fallback, delegation, working-day counting, email wording, default rules, role templates (`tests/approvals.test.ts`)
 
 Still open in stage 1:
-- ⬜ Run the migration and click through the screens: nothing here has run against a database yet
-- ⬜ Set the `LEAVE` policy to line manager then HR (Approval policies screen); the seed still has HR only
+- ⬜ Click through the screens with HR, Finance and one line manager
+- ⬜ Give someone the CEO role: until then a department head's request goes to administrators
 - ⬜ Excel and PDF export of the approval history
-- ⬜ Managers seeing their team's requests (today: own records, or everything with an HR permission)
+- ⬜ Managers seeing their team's requests outside leave (leave is done in stage 2)
 - ⬜ Approve and reject buttons inside the email
-- ⚠️ HR direct approve or reject of leave (outside the inbox) still sends no email; it moves to stage 2 with the leave confirmation email
+
+## Workflow requirements, stage 2: daily requests 🔄 (leave built and run end to end on test data; expenses not started)
+
+Test site: Railway project `safina-staging` (own database, a copy of production taken on 30 December 2026; no email provider, so nothing is sent).
+
+Leave:
+- ✅ **Approval:** line manager, then HR. Migration `20261231090000_leave_rules` adds this `LEAVE` policy to every company that had none (before it, leave was approved the moment it was sent). Change it under Approval policies
+- ✅ **Confirmation after final approval**, one message per person, in their language: the employee (type, dates, days, return date, remaining balance), HR (the same plus the reason), the line manager (no reason, no documents), the department (name and dates only, never the type). The department email is a switch in HR settings and is not sent for short permissions
+- ✅ HR deciding directly, and cancelling an approved leave, now email the people concerned
+- ✅ **Rules per leave type** (Leave types screen): count working days only, notice in working or calendar days, longer notice for long leave, supporting document and when it is due, reason required, deduct from another type's balance, minimum service, once in the whole service
+- ✅ Rules from the document set by the migration on the existing types: annual 5 working days' notice and 30 days for 10 days or more; sick report within 3 working days; Hajj 30 days' notice, two years of service, once; certificates for maternity, paternity, marriage and death leave
+- ✅ New leave types: emergency (taken from annual), death leave for a brother or sister (3 days), Iddah, exam, **short permission** (hours in one day) and **remote work** (2 working days' notice, reason, attendance marked remote)
+- ✅ Notice is enforced for employees and can be switched off in HR settings; HR can always file for an employee
+- ✅ **Line managers can open their team's requests** (the ones they approve) without the reason or the attached documents
+- ✅ **Team calendar** (`/hr/leave/calendar`): department and direct reports for everyone, all employees and the leave type for HR
+- ✅ Short permissions and remote work stay out of attendance "leave", payroll deductions and "on leave today"
+- ✅ Tests: day counting, return date, notice, eligibility, email wording per audience (`tests/leave.test.ts`)
+
+Decisions still with HR (all are settings, nothing is fixed in code):
+- Annual leave is counted in calendar days today; "30 working days" needs the "count working days only" switch on the annual type
+- The due date for certificates (5 working days after the first day) is our default; the document gives one only for sick leave
+- Iddah is one type with a 130-day limit; the 15-day case for non-Muslims is a separate type HR can add
+- "No carry-forward without CEO approval": carry-over is entered by HR on the balances screen; there is no approval step for it
+
+Not built yet in leave:
+- ⬜ Reminder when a supporting document is overdue, and moving sick leave without a report to the annual balance (HR adjusts by hand today)
+- ⬜ "Request within 2 working days of return" for emergency leave is not checked
+- ⬜ Exam leave paid or unpaid by whether the study is approved (HR picks the paid or unpaid type)
+- ⬜ Click-through of the screens by HR and a line manager
+
+Expenses (second half of stage 2): ⬜ not started
 
 ## Known gaps / decisions to confirm
 The full list of remaining work is in `docs/HANDOFF.md`.

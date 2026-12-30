@@ -22,6 +22,15 @@ type Request = {
 };
 type RequestWithSteps = Request & { policy: { steps: Step[] } | null };
 type Hook = (tx: Tx, req: { docType: string; docId: string }) => Promise<void>;
+
+/**
+ * Document types whose module sends its own, fuller confirmation on final approval
+ * (leave: dates, return date and balance). The generic "was approved" notice is skipped for them.
+ */
+const OWN_APPROVED_NOTICE = new Set<string>();
+export function sendsOwnApprovedNotice(docType: string) {
+  OWN_APPROVED_NOTICE.add(docType);
+}
 export type ApprovalHooks = { onApproved?: Hook; onRejected?: Hook; onReturned?: Hook };
 export type ApprovalDecision = "APPROVED" | "REJECTED" | "RETURNED";
 export type ApprovalOutcome = "APPROVED" | "REJECTED" | "RETURNED" | "ADVANCED";
@@ -169,7 +178,7 @@ export async function decide(requestId: string, userId: string, decision: Approv
     if (req.currentStep >= req.totalSteps) {
       await tx.approvalRequest.update({ where: { id: requestId }, data: { status: "APPROVED" } });
       await hooks.onApproved?.(tx, req);
-      await announce(tx, "APPROVED", req, await requesterSide(tx, req), { actorId: userId, comment: reason });
+      if (!OWN_APPROVED_NOTICE.has(req.docType)) await announce(tx, "APPROVED", req, await requesterSide(tx, req), { actorId: userId, comment: reason });
       return "APPROVED";
     }
 
