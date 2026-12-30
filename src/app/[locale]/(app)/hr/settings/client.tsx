@@ -7,6 +7,7 @@ import { Loader2, Save } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Switch } from "@/components/ui/switch";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -28,6 +29,7 @@ export function HrSettingsClient({ tab, settings, rates, comps, hols, columns, a
   const save = async () => { setBusy(true); const r = await saveHrSettingsAction(s); setBusy(false); if (r.ok) { toast.success(tc("saved")); router.refresh(); } else toast.error(errorText(r)); };
   const num = (k: string, label: string, step = "1", hint?: string) => <div className="space-y-1"><Label>{label}</Label><Input type="number" step={step} dir="ltr" value={s[k] ?? ""} disabled={!can.edit} onChange={set(k)} />{hint && <p className="text-xs text-muted-foreground">{hint}</p>}</div>;
   const basisSel = (k: string, label: string) => <div className="space-y-1"><Label>{label}</Label><Select value={s[k]} disabled={!can.edit} onValueChange={(v) => setS({ ...s, [k]: v })}><SelectTrigger><SelectValue /></SelectTrigger><SelectContent>{["BASIC", "BASIC_HOUSING", "FULL"].map((b) => <SelectItem key={b} value={b}>{t(`eos.basis.${b}`)}</SelectItem>)}</SelectContent></Select></div>;
+  const flag = (k: string, label: string, hint: string) => <div className="space-y-1 sm:col-span-2"><div className="flex items-center gap-3"><Switch checked={s[k] === "true"} disabled={!can.edit} onCheckedChange={(v) => setS({ ...s, [k]: String(v) })} /><Label>{label}</Label></div><p className="text-xs text-muted-foreground">{hint}</p></div>;
   const pct = (name: string, label: string) => ({ name, label, type: "number" as const, step: "0.01" });
   return (
     <Tabs defaultValue={["rules", "gosi", "components", "holidays"].includes(tab) ? tab : "rules"}>
@@ -44,6 +46,7 @@ export function HrSettingsClient({ tab, settings, rates, comps, hols, columns, a
           <Card><CardHeader><CardTitle className="text-base">{t("settings.leaveRules")}</CardTitle></CardHeader><CardContent className="grid gap-3 sm:grid-cols-2">
             {num("annualLeaveDays", t("settings.annualLeaveDays"), "1", t("settings.art109"))}{num("annualLeaveDaysAfter5y", t("settings.annualLeaveDaysAfter5y"))}
             {num("sickFullPayDays", t("settings.sickFullPayDays"), "1", t("settings.art117"))}{num("sickPartialPayDays", t("settings.sickPartialPayDays"))}{num("sickPartialPayPct", t("settings.sickPartialPayPct"))}{num("sickUnpaidDays", t("settings.sickUnpaidDays"))}
+            {flag("leaveEnforceNotice", t("settings.leaveEnforceNotice"), t("settings.leaveEnforceNoticeHint"))}{flag("leaveEmailTeam", t("settings.leaveEmailTeam"), t("settings.leaveEmailTeamHint"))}
           </CardContent></Card>
           <Card><CardHeader><CardTitle className="text-base">{t("settings.payrollRules")}</CardTitle></CardHeader><CardContent className="grid gap-3 sm:grid-cols-2">
             {basisSel("gosiWageBasis", t("settings.gosiWageBasis"))}{basisSel("eosbWageBasis", t("settings.eosbWageBasis"))}

@@ -2259,6 +2259,11 @@ enum PayComponentCalc {
   FIXED
   PERCENT_OF_BASIC
 }
+enum LeaveKind {
+  LEAVE
+  PERMISSION
+  REMOTE
+}
 enum LeaveStatus {
   DRAFT
   PENDING_APPROVAL
@@ -2344,6 +2349,10 @@ model HrSettings {
   wpsEstablishmentId String?
   wpsBankCode        String?
   payDay             Int     @default(27)
+  /// After final approval, tell the employee's department who is away and when (never the leave type).
+  leaveEmailTeam     Boolean @default(true)
+  /// Refuse requests filed with less notice than the leave type asks. HR can always file for an employee.
+  leaveEnforceNotice Boolean @default(true)
   updatedAt          DateTime @updatedAt
   updatedById        String?
 }
@@ -2477,6 +2486,27 @@ model LeaveType {
   deductsBalance   Boolean  @default(true)
   requiresApproval Boolean  @default(true)
   maxDaysPerRequest Int?
+  /// LEAVE: whole days. PERMISSION: a few hours inside one day. REMOTE: working away from the office.
+  kind             LeaveKind @default(LEAVE)
+  /// Count only working days (weekend days and public holidays inside the range are free).
+  countsWorkingDays Boolean @default(false)
+  /// Notice before the first day. 0 = none, so the request may also be filed after the fact.
+  noticeDays       Int      @default(0)
+  /// noticeDays counted in working days (true) or calendar days (false).
+  noticeWorkingDays Boolean @default(true)
+  /// Requests of this many days or more need longLeaveNoticeDays calendar days of notice.
+  longLeaveDays    Int?
+  longLeaveNoticeDays Int?
+  /// A supporting document (medical report, certificate) must be attached.
+  requiresProof    Boolean  @default(false)
+  /// Working days after the first day by which the document is due. Null = it must be attached before sending.
+  proofDueDays     Int?
+  requiresReason   Boolean  @default(false)
+  /// Code of the leave type whose balance this one uses (emergency leave is taken from annual).
+  balanceTypeCode  String?
+  minServiceMonths Int      @default(0)
+  /// Allowed once in the whole service (Hajj).
+  oncePerService   Boolean  @default(false)
   isActive         Boolean  @default(true)
   sortOrder        Int      @default(0)
   createdById      String?
@@ -2496,6 +2526,12 @@ model LeaveRequest {
   startDate   DateTime @db.Date
   endDate     DateTime @db.Date
   days        Decimal  @db.Decimal(6, 2)
+  /// Short permission only: time of day (HH:mm) and length in hours.
+  startTime   String?
+  endTime     String?
+  hours       Decimal? @db.Decimal(5, 2)
+  /// When the supporting document is due, for types that allow it after the leave starts.
+  proofDueDate DateTime? @db.Date
   reason      String?
   status      LeaveStatus @default(DRAFT)
   decidedAt   DateTime?

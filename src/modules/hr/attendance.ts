@@ -47,7 +47,7 @@ export async function generateMonth(session: AppSession, year: number, month: nu
   const [emps, holidays, leaves, existing] = await Promise.all([
     prisma.employee.findMany({ where: { companyId: session.companyId, status: { in: ["ACTIVE", "ON_LEAVE"] }, OR: [{ hireDate: null }, { hireDate: { lte: to } }] }, select: { id: true, hireDate: true, terminationDate: true } }),
     prisma.publicHoliday.findMany({ where: { companyId: session.companyId, date: { gte: from, lte: to } } }),
-    prisma.leaveRequest.findMany({ where: { companyId: session.companyId, status: "APPROVED", startDate: { lte: to }, endDate: { gte: from } } }),
+    prisma.leaveRequest.findMany({ where: { companyId: session.companyId, status: "APPROVED", leaveType: { kind: "LEAVE" }, startDate: { lte: to }, endDate: { gte: from } } }),
     prisma.attendanceRecord.findMany({ where: { companyId: session.companyId, day: { gte: from, lte: to } }, select: { employeeId: true, day: true } }),
   ]);
   const have = new Set(existing.map((x) => `${x.employeeId}|${x.day.toISOString().slice(0, 10)}`));

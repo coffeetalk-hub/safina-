@@ -17,7 +17,7 @@ registerWidget({
   permission: "hr.attendance:view",
   load: async (s, locale) => {
     const today = new Date(new Date().toISOString().slice(0, 10));
-    const rows = await prisma.leaveRequest.findMany({ where: { companyId: s.companyId, status: "APPROVED", startDate: { lte: today }, endDate: { gte: today } }, include: { leaveType: { select: { nameAr: true, nameEn: true } } }, take: 8 });
+    const rows = await prisma.leaveRequest.findMany({ where: { companyId: s.companyId, status: "APPROVED", leaveType: { kind: "LEAVE" }, startDate: { lte: today }, endDate: { gte: today } }, include: { leaveType: { select: { nameAr: true, nameEn: true } } }, take: 8 });
     const emps = await prisma.employee.findMany({ where: { id: { in: rows.map((r) => r.employeeId) } }, select: { id: true, firstNameAr: true, lastNameAr: true, firstNameEn: true, lastNameEn: true } });
     return { kind: "list", href: "/hr/leave", items: rows.map((r) => { const e = emps.find((x) => x.id === r.employeeId); return { title: locale === "ar" ? `${e?.firstNameAr} ${e?.lastNameAr}` : `${e?.firstNameEn} ${e?.lastNameEn}`, subtitle: `${r.startDate.toISOString().slice(0, 10)} → ${r.endDate.toISOString().slice(0, 10)}`, badge: locale === "ar" ? r.leaveType.nameAr : r.leaveType.nameEn, href: "/hr/leave" }; }) };
   },

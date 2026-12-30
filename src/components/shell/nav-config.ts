@@ -1,4 +1,5 @@
 import type { LucideIcon } from "lucide-react";
+import { CalendarDays } from "lucide-react";
 import {
   LayoutDashboard, Building2, Calendar, Coins, Percent, Users, Shield, ScrollText, Hash, CheckSquare,
   BookOpen, Landmark, Target, Network, UserSquare2, Package, Settings, Bell, Upload, GitBranch, Paperclip,
@@ -60,6 +61,7 @@ export const NAV: NavGroup[] = [
       { key: "hrEmployees", href: "/hr/employees", icon: IdCard, permission: "hr.employee:view" },
       { key: "attendance", href: "/hr/attendance", icon: CalendarCheck, permission: "hr.attendance:view" },
       { key: "leave", href: "/hr/leave", icon: TreePalm, permission: "hr.leave:view" },
+      { key: "leaveCalendar", href: "/hr/leave/calendar", icon: CalendarDays, permission: ["hr.self:view", "hr.leave:view"] },
       { key: "payroll", href: "/hr/payroll", icon: Banknote, permission: "hr.payroll:view" },
       { key: "loans", href: "/hr/loans", icon: HandCoins, permission: "hr.loan:view" },
       { key: "eosb", href: "/hr/eosb", icon: LogOut, permission: "hr.eosb:view" },
