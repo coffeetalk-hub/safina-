@@ -5,7 +5,7 @@ import { orderByFrom, skipTake, type ColumnDef, type ListParams, type PagedResul
 import { nextDocumentNumber } from "@/core/numbering";
 import { D, round } from "@/lib/money";
 import { computeDocument, docHeaderSchema, docWhere } from "@/modules/finance/_shared/docs";
-import { submitForApproval } from "@/core/approvals/engine";
+import { cancelApproval, submitForApproval } from "@/core/approvals/engine";
 import { registerApprovalHooks, DOC_LINKS } from "@/modules/foundation/approvals/hooks";
 
 export const poSchema = docHeaderSchema.extend({ vendorId: z.string().min(1), requestId: z.string().nullable().optional(), rfqId: z.string().nullable().optional(), contractId: z.string().nullable().optional(), termsAr: z.string().max(2000).nullable().optional(), termsEn: z.string().max(2000).nullable().optional(), dueDate: z.string().nullable().optional() });
@@ -64,7 +64,7 @@ export async function markPoSent(session: AppSession, id: string) {
 export async function cancelPurchaseOrder(session: AppSession, id: string) {
   const o = await prisma.purchaseOrder.findFirst({ where: { id, companyId: session.companyId } });
   if (!o || !["DRAFT", "PENDING_APPROVAL", "APPROVED", "SENT"].includes(o.status) || !D(o.billedAmount).isZero()) throw new Error("INVALID_TRANSITION");
-  await prisma.approvalRequest.updateMany({ where: { docType: "PURCHASE_ORDER", docId: id, status: "PENDING" }, data: { status: "CANCELLED" } });
+  await cancelApproval(prisma, { docType: "PURCHASE_ORDER", docId: id, byUserId: session.userId });
   return prisma.purchaseOrder.update({ where: { id }, data: { status: "CANCELLED", updatedById: session.userId } });
 }
 /** One click: approved/sent PO → draft vendor bill. */

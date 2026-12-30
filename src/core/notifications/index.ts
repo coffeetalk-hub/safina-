@@ -32,7 +32,7 @@ export async function notify(tx: Db, input: NotifyInput) {
       entityId: input.entityId,
     },
   });
-  if (input.email) {
+  if (input.email && (await emailEnabled(tx, input.companyId))) {
     const user = await tx.user.findUnique({ where: { id: input.userId }, select: { email: true, locale: true } });
     if (user?.email) {
       const ar = user.locale === "ar";
@@ -49,6 +49,14 @@ export async function notify(tx: Db, input: NotifyInput) {
   return n;
 }
 
+/** The company's "email notifications" switch under Settings. In-app notifications are always kept. */
+async function emailEnabled(tx: Db, companyId?: string | null) {
+  if (!companyId) return true;
+  const row = await tx.companySetting.findUnique({ where: { companyId_key: { companyId, key: "emailNotifications" } }, select: { value: true } });
+  return row?.value !== false;
+}
+
+/** `body` is plain text; each line becomes its own line in the email. */
 export function renderEmail(title: string, body: string | undefined, link: string | undefined, rtl: boolean) {
   const base = appBaseUrl();
   const href = link ? (link.startsWith("http") ? link : `${base}${link}`) : base;
@@ -56,7 +64,7 @@ export function renderEmail(title: string, body: string | undefined, link: strin
   <div style="max-width:560px;margin:auto;background:#fff;border-radius:8px;padding:24px;border:1px solid #e5e7eb">
     <h2 style="margin:0 0 12px;color:#1e3a5f">Safina ERP</h2>
     <h3 style="margin:0 0 8px">${escapeHtml(title)}</h3>
-    ${body ? `<p style="color:#374151">${escapeHtml(body)}</p>` : ""}
+    ${body ? `<p style="color:#374151;line-height:1.7">${escapeHtml(body).replace(/\n/g, "<br>")}</p>` : ""}
     <p><a href="${href}" style="display:inline-block;background:#1e3a5f;color:#fff;text-decoration:none;padding:10px 16px;border-radius:6px">${rtl ? "فتح" : "Open"}</a></p>
   </div></body></html>`;
 }

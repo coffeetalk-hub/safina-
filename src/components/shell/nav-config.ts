@@ -1,7 +1,7 @@
 import type { LucideIcon } from "lucide-react";
 import {
   LayoutDashboard, Building2, Calendar, Coins, Percent, Users, Shield, ScrollText, Hash, CheckSquare,
-  BookOpen, Landmark, Target, UserSquare2, Package, Settings, Bell, Upload, GitBranch, Paperclip,
+  BookOpen, Landmark, Target, Network, UserSquare2, Package, Settings, Bell, Upload, GitBranch, Paperclip,
   BookText, Repeat, FileText, Receipt, FileInput, CreditCard, Wallet, Building, Boxes, FileSpreadsheet, PiggyBank, BarChart3,
   UserPlus, KanbanSquare, FileSignature, ShoppingCart, Tags, Globe, TrendingUp,
   ClipboardList, Scale, PackageCheck, FileBadge, Star, PieChart,
@@ -96,6 +96,7 @@ export const NAV: NavGroup[] = [
     items: [
       { key: "accounts", href: "/foundation/accounts", icon: BookOpen, permission: "foundation.account:view" },
       { key: "costCenters", href: "/foundation/cost-centers", icon: Target, permission: "foundation.costCenter:view" },
+      { key: "departments", href: "/foundation/departments", icon: Network, permission: "foundation.department:view" },
       { key: "customers", href: "/foundation/customers", icon: Users, permission: "foundation.customer:view" },
       { key: "vendors", href: "/foundation/vendors", icon: Landmark, permission: "foundation.vendor:view" },
       { key: "items", href: "/foundation/items", icon: Package, permission: "foundation.item:view" },

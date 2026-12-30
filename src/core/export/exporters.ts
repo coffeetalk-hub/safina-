@@ -10,6 +10,7 @@ registerExporter("items", () => import("@/modules/foundation/items/exporter").th
 registerExporter("employees", () => import("@/modules/foundation/employees/exporter").then((m) => m.exporter));
 registerExporter("accounts", () => import("@/modules/foundation/accounts/exporter").then((m) => m.exporter));
 registerExporter("cost-centers", () => import("@/modules/foundation/cost-centers/exporter").then((m) => m.exporter));
+registerExporter("departments", () => import("@/modules/foundation/departments/exporter").then((m) => m.exporter));
 registerExporter("audit", () => import("@/modules/foundation/audit/exporter").then((m) => m.exporter));
 registerExporter("users", () => import("@/modules/foundation/users/exporter").then((m) => m.exporter));
 registerExporter("branches", () => import("@/modules/foundation/branches/exporter").then((m) => m.exporter));

@@ -4,7 +4,7 @@ import { prisma, type Tx } from "@/lib/prisma";
 import type { AppSession } from "@/core/auth/session";
 import { orderByFrom, skipTake, type ColumnDef, type ListParams, type PagedResult } from "@/components/data-table/types";
 import { nextDocumentNumber } from "@/core/numbering";
-import { submitForApproval } from "@/core/approvals/engine";
+import { cancelApproval, submitForApproval } from "@/core/approvals/engine";
 import { registerApprovalHooks, DOC_LINKS } from "@/modules/foundation/approvals/hooks";
 import { notify } from "@/core/notifications";
 import { annualLeaveDays, calendarDays, serviceYears } from "./rules";
@@ -107,7 +107,7 @@ export async function submitLeave(session: AppSession, id: string) {
     if (!r) throw new Error("NOT_FOUND");
     await scopeEmployee(session, "leave", r.employeeId);
     if (!["DRAFT", "REJECTED"].includes(r.status)) throw new Error("NOT_DRAFT");
-    const req = r.leaveType.requiresApproval ? await submitForApproval(tx, { companyId: session.companyId, docType: "LEAVE", docId: r.id, docNumber: r.number, amount: r.days, requestedById: session.userId, link: `/hr/leave` }) : null;
+    const req = r.leaveType.requiresApproval ? await submitForApproval(tx, { companyId: session.companyId, docType: "LEAVE", docId: r.id, docNumber: r.number, amount: r.days, requestedById: session.userId, subjectEmployeeId: r.employeeId, link: `/hr/leave/${r.id}` }) : null;
     if (req) { await tx.leaveRequest.update({ where: { id }, data: { status: "PENDING_APPROVAL", updatedById: session.userId } }); return { status: "PENDING_APPROVAL" }; }
     await tx.leaveRequest.update({ where: { id }, data: { status: "APPROVED", decidedAt: new Date(), decidedById: session.userId, updatedById: session.userId } });
     await applyApproved(tx, id);
@@ -131,7 +131,7 @@ export async function cancelLeave(session: AppSession, id: string) {
     if (!r || r.status === "CANCELLED") throw new Error("INVALID_TRANSITION");
     await scopeEmployee(session, "leave", r.employeeId);
     if (r.status === "APPROVED") { if (r.startDate <= new Date() && !session.permissions.has("hr.leave:approve") && !session.permissions.has("*")) throw new Error("INVALID_TRANSITION"); await revertApproved(tx, id); }
-    await tx.approvalRequest.updateMany({ where: { docType: "LEAVE", docId: id, status: "PENDING" }, data: { status: "CANCELLED" } });
+    await cancelApproval(tx, { docType: "LEAVE", docId: id, byUserId: session.userId });
     return tx.leaveRequest.update({ where: { id }, data: { status: "CANCELLED", updatedById: session.userId } });
   });
 }
@@ -147,5 +147,7 @@ export function leaveColumns(tf: (k: string) => string, t: (k: string) => string
 registerApprovalHooks("LEAVE", {
   onApproved: async (tx, req) => { await tx.leaveRequest.update({ where: { id: req.docId }, data: { status: "APPROVED", decidedAt: new Date() } }); await applyApproved(tx, req.docId); },
   onRejected: async (tx, req) => { await tx.leaveRequest.update({ where: { id: req.docId }, data: { status: "REJECTED", decidedAt: new Date() } }); },
+  // Returned for correction: back to a draft the employee can edit and send again.
+  onReturned: async (tx, req) => { await tx.leaveRequest.update({ where: { id: req.docId }, data: { status: "DRAFT" } }); },
 });
-DOC_LINKS.LEAVE = () => `/hr/leave`;
+DOC_LINKS.LEAVE = (id) => `/hr/leave/${id}`;

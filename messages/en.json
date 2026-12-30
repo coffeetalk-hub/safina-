@@ -97,6 +97,7 @@
       "notifications": "Notifications",
       "accounts": "Chart of accounts",
       "costCenters": "Cost centers",
+      "departments": "Departments",
       "customers": "Customers",
       "vendors": "Vendors",
       "items": "Items & services",
@@ -184,6 +185,11 @@
     "INVALID_FILE": "Invalid file type or size",
     "REQUEST_NOT_PENDING": "This request is no longer pending",
     "NOT_APPROVER": "You are not an approver for this step",
+    "NO_APPROVER": "No approver was found for this step. Set the employee's line manager, or give someone the CEO role.",
+    "COMMENT_REQUIRED": "A reason is required",
+    "DELEGATE_SELF": "Choose someone other than the approver",
+    "DELEGATION_OVERLAP": "This approver already has a delegation in these dates",
+    "DEPARTMENT_LOOP": "A department cannot be placed under itself or one of its own divisions",
     "NO_EMPLOYEE_RECORD": "Your login is not linked to an employee record",
     "CANNOT_DELETE_SELF": "You cannot delete your own account",
     "LAST_COMPANY": "A user must belong to at least one company",
@@ -309,6 +315,10 @@
     "jobTitleEn": "Job title (English)",
     "department": "Department",
     "manager": "Manager",
+    "parentDepartment": "Parent department",
+    "departmentHead": "Department head",
+    "employeeCount": "Employees",
+    "approverType": "Approved by",
     "hireDate": "Hire date",
     "branch": "Branch",
     "costCenter": "Cost center",
@@ -406,7 +416,23 @@
       "YEARLY": "Yearly",
       "MONTHLY": "Monthly"
     },
+    "ApprovalActionType": {
+      "SUBMITTED": "Submitted",
+      "APPROVED": "Approved",
+      "REJECTED": "Rejected",
+      "RETURNED": "Returned",
+      "CANCELLED": "Cancelled",
+      "REMINDED": "Reminder sent",
+      "ESCALATED": "Escalated"
+    },
+    "ApproverType": {
+      "ROLE": "Role",
+      "USER": "Named user",
+      "LINE_MANAGER": "Line manager",
+      "DEPARTMENT_HEAD": "Department head"
+    },
     "ApprovalStatus": {
+      "RETURNED": "Returned",
       "PENDING": "Pending",
       "APPROVED": "Approved",
       "REJECTED": "Rejected",
@@ -726,11 +752,21 @@
       "preview": "Preview"
     },
     "approvalPolicies": {
+      "routing": "Routing rules",
+      "routingHint": "These rules apply to every policy in this company.",
+      "blockSelfApproval": "Nobody approves their own request",
+      "blockSelfApprovalHint": "The request then goes to the CEO role, or to an administrator.",
+      "departmentHeadsToCeo": "Requests of department heads go to the CEO",
+      "departmentHeadsToCeoHint": "Applies to line manager and department head steps. Give the CEO role to the right person under Users.",
+      "remindAfterDays": "Remind the approver after (working days)",
+      "escalateAfterDays": "Escalate after (working days)",
+      "daysHint": "0 switches it off. Escalation brings in the approver's line manager, or the CEO.",
+      "autoApprover": "Found from the employee's record",
       "title": "Approval policies",
       "new": "New policy",
       "edit": "Edit policy",
       "addStep": "Add step",
-      "stepsHint": "Steps are executed in order. Each step is approved by any user holding the role, or by the named user."
+      "stepsHint": "Steps run in order. A step is approved by anyone holding the role, by the named user, or by the employee's line manager or department head."
     },
     "accounts": {
       "title": "Chart of accounts",
@@ -738,6 +774,14 @@
       "edit": "Edit account",
       "mappings": "Control account mappings",
       "mappingsHint": "The posting engine uses these mappings instead of hard-coded account codes."
+    },
+    "departments": {
+      "title": "Departments",
+      "new": "New department",
+      "edit": "Edit department",
+      "hint": "Departments and their divisions, each with a head and a cost center. Approvals, budgets and reports follow this list.",
+      "parentHint": "Leave empty for a top-level department",
+      "closeHint": "Switch off to close the department. Its history is kept."
     },
     "costCenters": {
       "title": "Cost centers",
@@ -760,6 +804,7 @@
       "edit": "Edit item"
     },
     "employees": {
+      "departmentHint": "The cost center follows the department unless you choose another",
       "title": "Employees",
       "new": "New employee",
       "edit": "Edit employee"
@@ -783,6 +828,19 @@
       "empty": "You're all caught up"
     },
     "approvals": {
+      "return": "Return for correction",
+      "returnReasonRequired": "Write the reason before returning the request",
+      "onBehalfOf": "On behalf of {name}",
+      "system": "Safina",
+      "delegation": "Delegation",
+      "delegationHint": "Going on leave? Hand your approvals to a colleague for set dates. They receive every request that would have come to you, and each decision they make is recorded as made on your behalf.",
+      "delegateFrom": "Approver",
+      "delegateTo": "Replacement",
+      "addDelegation": "Add delegation",
+      "revoke": "End now",
+      "noDelegations": "No delegations",
+      "activeNow": "Active",
+      "upcoming": "Upcoming",
       "title": "My approvals",
       "pending": "Pending my action",
       "history": "History",
@@ -1421,6 +1479,8 @@
   "hr": {
     "employee": "Employee",
     "employees": {
+      "placementHistory": "Department and cost center history",
+      "current": "Current",
       "title": "Employee files",
       "hint": "Open an employee to manage contract, documents, salary structure, leave balances, loans, payslips and end of service.",
       "masterData": "Master data",

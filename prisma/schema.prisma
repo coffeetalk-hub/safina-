@@ -380,6 +380,8 @@ model ApprovalPolicyStep {
   policyId   String
   policy     ApprovalPolicy @relation(fields: [policyId], references: [id], onDelete: Cascade)
   order      Int
+  /// Who approves this step. LINE_MANAGER and DEPARTMENT_HEAD are found from the employee the request is about.
+  approverType ApproverType @default(ROLE)
   roleId     String?
   role       Role?          @relation(fields: [roleId], references: [id])
   userId     String?        // specific approver
@@ -403,6 +405,16 @@ model ApprovalRequest {
   totalSteps  Int
   status      ApprovalStatus @default(PENDING)
   requestedById String
+  /// The employee the request is about, when someone else files it (HR filing leave for an employee).
+  subjectEmployeeId String?
+  /// Page of the document, used in emails.
+  link        String?
+  /// When the current step started waiting: reminders and escalation count working time from here.
+  stepStartedAt DateTime     @default(now())
+  remindedAt  DateTime?
+  escalatedAt DateTime?
+  /// Users who may also act on the current step after escalation.
+  escalatedToUserIds String[] @default([])
   createdAt   DateTime       @default(now())
   updatedAt   DateTime       @updatedAt
 
@@ -417,10 +429,13 @@ model ApprovalAction {
   requestId  String
   request    ApprovalRequest @relation(fields: [requestId], references: [id], onDelete: Cascade)
   step       Int
-  userId     String
-  user       User           @relation(fields: [userId], references: [id])
-  decision   ApprovalStatus
+  /// Null for what Safina does by itself (reminders, escalation).
+  userId     String?
+  user       User?          @relation(fields: [userId], references: [id])
+  decision   ApprovalActionType
   comment    String?
+  /// Set when a delegate or an escalation contact acts in place of the original approver.
+  onBehalfOfId String?
   at         DateTime       @default(now())
 }
 
@@ -429,6 +444,41 @@ enum ApprovalStatus {
   APPROVED
   REJECTED
   CANCELLED
+  RETURNED
+}
+
+/// One line of a request's history. Rows are only ever added.
+enum ApprovalActionType {
+  SUBMITTED
+  APPROVED
+  REJECTED
+  RETURNED
+  CANCELLED
+  REMINDED
+  ESCALATED
+}
+
+enum ApproverType {
+  ROLE
+  USER
+  LINE_MANAGER
+  DEPARTMENT_HEAD
+}
+
+/// An approver hands their approvals to someone else for set dates (leave, travel).
+model ApprovalDelegation {
+  id          String    @id @default(cuid())
+  companyId   String
+  fromUserId  String
+  toUserId    String
+  startDate   DateTime  @db.Date
+  endDate     DateTime  @db.Date
+  note        String?
+  createdAt   DateTime  @default(now())
+  createdById String?
+  revokedAt   DateTime?
+
+  @@index([companyId, fromUserId, startDate, endDate])
 }
 
 // ───────────────────────────── Foundation: master data ─────────────────────────────
@@ -508,6 +558,7 @@ model CostCenter {
   deletedById String?
 
   employees   Employee[]
+  departments Department[]
   journalLines JournalLine[]
   budgetLines  BudgetLine[]
 
@@ -687,7 +738,11 @@ model Employee {
   emergencyContactPhone String?
   jobTitleAr    String?
   jobTitleEn    String?
+  /// Name of the department, kept in step with departmentId for lists and reports.
   department    String?
+  departmentId  String?
+  departmentRef Department? @relation("EmployeeDepartment", fields: [departmentId], references: [id])
+  headOf        Department[] @relation("DepartmentHead")
   managerId     String?
   manager       Employee?  @relation("EmployeeManager", fields: [managerId], references: [id])
   reports       Employee[] @relation("EmployeeManager")
@@ -708,6 +763,48 @@ model Employee {
   deletedById   String?
 
   @@unique([companyId, code])
+}
+
+/// A department or a division of one (parentId). Closing it (isActive = false) keeps its history.
+model Department {
+  id           String   @id @default(cuid())
+  companyId    String
+  code         String
+  nameAr       String
+  nameEn       String
+  parentId     String?
+  parent       Department?  @relation("DepartmentTree", fields: [parentId], references: [id])
+  children     Department[] @relation("DepartmentTree")
+  headId       String?
+  head         Employee?    @relation("DepartmentHead", fields: [headId], references: [id])
+  costCenterId String?
+  costCenter   CostCenter?  @relation(fields: [costCenterId], references: [id])
+  isActive     Boolean  @default(true)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+  createdById  String?
+  updatedById  String?
+  deletedAt    DateTime?
+  deletedById  String?
+
+  employees    Employee[]   @relation("EmployeeDepartment")
+
+  @@unique([companyId, code])
+}
+
+/// Where an employee sat and which cost center carried them, with dates. A row is closed, never edited, when either changes.
+model EmployeeAssignment {
+  id           String    @id @default(cuid())
+  companyId    String
+  employeeId   String
+  departmentId String?
+  costCenterId String?
+  startDate    DateTime  @db.Date
+  endDate      DateTime? @db.Date
+  createdAt    DateTime  @default(now())
+  createdById  String?
+
+  @@index([companyId, employeeId, startDate])
 }
 
 enum Gender {

@@ -29,7 +29,10 @@ type Row = Record<string, unknown>;
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type File = any;
 
-export function EmployeeFile({ file, perms, attachments }: { file: File; lookups?: { currencies: Opt[]; employees: Opt[] }; perms: Record<string, boolean>; attachments: AttachmentItem[] }) {
+type Named = { code: string; nameAr: string; nameEn: string } | null;
+export type Placement = { id: string; startDate: string; endDate: string | null; department: Named; costCenter: Named };
+
+export function EmployeeFile({ file, perms, attachments, placements = [] }: { file: File; lookups?: { currencies: Opt[]; employees: Opt[] }; perms: Record<string, boolean>; attachments: AttachmentItem[]; placements?: Placement[] }) {
   const t = useTranslations("hr"); const tf = useTranslations("fields"); const tc = useTranslations("common"); const tk = useTranslations("enums"); const te = useTranslations("errors"); const tp = useTranslations("foundation.profile");
   const locale = useLocale(); const ar = locale === "ar"; const router = useRouter(); const toast = useToast();
   const e = file.employee;
@@ -93,6 +96,19 @@ export function EmployeeFile({ file, perms, attachments }: { file: File; lookups
               {(file.balances as Row[]).map((b) => <div key={String(b.id)} className="flex justify-between"><span className="text-muted-foreground">{bi(b.leaveType as Row, "name")}</span><span dir="ltr" className="tabular-nums">{formatNumber(Number(b.remaining), locale, 1)} / {formatNumber(Number(b.entitled) + Number(b.carried) + Number(b.adjusted), locale, 1)}</span></div>)}
             </CardContent></Card>
           </div>
+          {placements.length > 0 && (
+            <Card className="mt-4"><CardHeader><CardTitle className="text-base">{t("employees.placementHistory")}</CardTitle></CardHeader><CardContent>
+              <ul className="divide-y text-sm">
+                {placements.map((p) => (
+                  <li key={p.id} className="flex flex-wrap items-center gap-x-4 gap-y-1 py-1.5">
+                    <span dir="ltr" className="tabular-nums text-muted-foreground">{formatDate(p.startDate, locale)} – {p.endDate ? formatDate(p.endDate, locale) : t("employees.current")}</span>
+                    <span>{p.department ? `${p.department.code} · ${ar ? p.department.nameAr : p.department.nameEn}` : "—"}</span>
+                    <span className="text-muted-foreground">{tf("costCenter")}: {p.costCenter ? `${p.costCenter.code} · ${ar ? p.costCenter.nameAr : p.costCenter.nameEn}` : "—"}</span>
+                  </li>
+                ))}
+              </ul>
+            </CardContent></Card>
+          )}
           <div className="mt-4"><AttachmentsPanel entityType="Employee" entityId={e.id} items={attachments} canUpload={perms.attach} canDelete={perms.attachDelete} /></div>
         </TabsContent>
 
