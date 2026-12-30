@@ -2,6 +2,7 @@ import { prisma } from "@/lib/prisma";
 import { can, type AppSession } from "@/core/auth/session";
 import { ALLOWED_MIME, MAX_FILE_BYTES, buildStorageKey, sha256, storage } from "@/core/attachments/storage";
 import { orderByFrom, skipTake, type ColumnDef, type ListParams, type PagedResult } from "@/components/data-table/types";
+import { expenseAttachmentAccess } from "@/modules/finance/expenses/service";
 
 /**
  * A file inherits the rights of the record it hangs on: anyone who may view the record may
@@ -10,7 +11,7 @@ import { orderByFrom, skipTake, type ColumnDef, type ListParams, type PagedResul
  */
 const ENTITY_RESOURCE: Record<string, string[]> = {
   CustomerInvoice: ["finance.invoice"], Receipt: ["finance.receipt"], VendorBill: ["finance.bill"], Payment: ["finance.payment"],
-  JournalEntry: ["finance.journal"], FixedAsset: ["finance.asset"], PettyCashVoucher: ["finance.pettyCash"], BankStatementLine: ["finance.bank"],
+  JournalEntry: ["finance.journal"], FixedAsset: ["finance.asset"], PettyCashVoucher: ["finance.pettyCash"], BankStatementLine: ["finance.bank"], ExpenseRequest: ["finance.expense"],
   Customer: ["foundation.customer"], Vendor: ["foundation.vendor"], Item: ["foundation.item"], Employee: ["hr.employee", "foundation.employee"],
   EmployeeContract: ["hr.contract"], EmployeeDocument: ["hr.document"], LeaveRequest: ["hr.leave"], EmployeeLoan: ["hr.loan"], EndOfServiceCalc: ["hr.eosb"], PayrollRun: ["hr.payroll"],
   PurchaseRequest: ["purchasing.request"], Rfq: ["purchasing.rfq"], PurchaseOrder: ["purchasing.order"], VendorContract: ["purchasing.contract"], VendorEvaluation: ["purchasing.evaluation"],
@@ -18,7 +19,7 @@ const ENTITY_RESOURCE: Record<string, string[]> = {
   TechnicalProposal: ["technical.proposal"],
 };
 /** Records an employee may own personally: the personal resource grants rights on their own rows only. */
-const OWNED_BY_SELF: Record<string, string> = { LeaveRequest: "hr.self", EmployeeLoan: "hr.self", PurchaseRequest: "purchasing.myRequest" };
+const OWNED_BY_SELF: Record<string, string> = { LeaveRequest: "hr.self", EmployeeLoan: "hr.self", PurchaseRequest: "purchasing.myRequest", ExpenseRequest: "finance.myExpense" };
 
 export type AttachmentAct = "view" | "upload" | "delete";
 export type AttachmentRights = Record<AttachmentAct, boolean>;
@@ -53,6 +54,11 @@ async function ownsRow(session: AppSession, entityType: string, entityId: string
 }
 async function assertRight(session: AppSession, entityType: string, entityId: string, act: AttachmentAct) {
   if (companyWide(session, entityType, act)) return;
+  // Receipts: the claimant, their line manager and whoever is approving may read them; only the claimant adds or removes.
+  if (entityType === "ExpenseRequest") {
+    if (await expenseAttachmentAccess(session, entityId, act)) return;
+    throw new Error(act === "view" ? "NOT_FOUND" : "FORBIDDEN");
+  }
   if (selfScoped(session, entityType, act) && (await ownsRow(session, entityType, entityId))) return;
   throw new Error(act === "view" ? "NOT_FOUND" : "FORBIDDEN");
 }

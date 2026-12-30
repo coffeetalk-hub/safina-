@@ -6,6 +6,7 @@ import "./ar/invoices";
 import "./ap/bills";
 import "./ap/payments";
 import "./assets/service";
+import "./expenses/service";
 import "./widgets";
 import "@/modules/sales/register";
 import "@/modules/purchasing/register";

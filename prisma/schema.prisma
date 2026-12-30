@@ -956,6 +956,7 @@ enum JournalSource {
   ASSET
   PAYROLL
   CLOSING
+  EXPENSE
 }
 
 model JournalEntry {
@@ -1440,6 +1441,105 @@ model PettyCashVoucher {
 
   @@unique([companyId, number])
   @@index([companyId, fundId, voucherDate])
+}
+
+// ── Employee expenses and cash advances
+
+enum ExpenseKind {
+  EXPENSE
+  ADVANCE
+}
+
+enum ExpenseStatus {
+  DRAFT
+  PENDING_APPROVAL
+  APPROVED
+  REJECTED
+  PAID
+  SETTLED
+  CANCELLED
+}
+
+enum ExpensePayMethod {
+  PETTY_CASH
+  BANK
+}
+
+/// What an employee can claim (travel, fuel, office supplies…), each posting to one expense account.
+model ExpenseType {
+  id               String   @id @default(cuid())
+  companyId        String
+  code             String
+  nameAr           String
+  nameEn           String
+  expenseAccountId String
+  /// Tax code proposed on a new request of this type.
+  taxCodeId        String?
+  isActive         Boolean  @default(true)
+  sortOrder        Int      @default(0)
+  createdById      String?
+  updatedById      String?
+
+  requests         ExpenseRequest[]
+
+  @@unique([companyId, code])
+}
+
+/// An expense an employee paid and claims back, or a cash advance they ask for before spending.
+model ExpenseRequest {
+  id                   String        @id @default(cuid())
+  companyId            String
+  number               String
+  kind                 ExpenseKind   @default(EXPENSE)
+  employeeId           String
+  expenseTypeId        String?
+  expenseType          ExpenseType?  @relation(fields: [expenseTypeId], references: [id])
+  expenseDate          DateTime      @db.Date
+  supplierName         String?
+  /// Number on the receipt or tax invoice: what duplicate detection matches on.
+  invoiceNumber        String?
+  purpose              String
+  amount               Decimal       @db.Decimal(18, 4) // net of VAT
+  taxCodeId            String?
+  taxAmount            Decimal       @default(0) @db.Decimal(18, 4)
+  total                Decimal       @db.Decimal(18, 4)
+  costCenterId         String?
+  project              String?
+  /// The receipt was lost: a written explanation replaces it and a stricter approval applies.
+  receiptMissing       Boolean       @default(false)
+  receiptMissingReason String?
+  status               ExpenseStatus @default(DRAFT)
+  submittedAt          DateTime?
+  decidedAt            DateTime?
+  // Payment to the employee (or hand-over of the advance)
+  paidAt               DateTime?
+  paidById             String?
+  payMethod            ExpensePayMethod?
+  pettyCashFundId      String?
+  bankAccountId        String?
+  journalEntryId       String?
+  // Cash advance settlement
+  settleDueDate        DateTime?     @db.Date
+  settledAt            DateTime?
+  settledById          String?
+  spentAmount          Decimal?      @db.Decimal(18, 4) // net of VAT
+  spentTaxAmount       Decimal?      @db.Decimal(18, 4)
+  returnedAmount       Decimal?      @db.Decimal(18, 4)
+  settleExpenseTypeId  String?
+  settleTaxCodeId      String?
+  settleJournalEntryId String?
+  remindedAt           DateTime?
+  createdAt            DateTime      @default(now())
+  updatedAt            DateTime      @updatedAt
+  createdById          String?
+  updatedById          String?
+  deletedAt            DateTime?
+  deletedById          String?
+
+  @@unique([companyId, number])
+  @@index([companyId, employeeId, expenseDate])
+  @@index([companyId, supplierName, invoiceNumber])
+  @@index([companyId, status])
 }
 
 // ── Fixed assets

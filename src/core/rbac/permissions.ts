@@ -7,6 +7,7 @@
  * can never reach other people's data by accident:
  *   - hr.self             the signed-in user's own HR record (leave, attendance, payslips…)
  *   - purchasing.myRequest purchase requests the signed-in user raised
+ *   - finance.myExpense    expense claims and cash advances of the signed-in user
  */
 export const ACTIONS = ["view", "create", "edit", "approve", "delete"] as const;
 export type Action = (typeof ACTIONS)[number];
@@ -19,7 +20,7 @@ export const RESOURCES: Record<string, string[]> = {
   ],
   finance: [
     "journal", "recurring", "bill", "payment", "invoice", "receipt", "bank", "reconciliation",
-    "pettyCash", "asset", "vat", "zatca", "budget", "report",
+    "pettyCash", "asset", "vat", "zatca", "budget", "report", "expense", "myExpense",
   ],
   sales: ["lead", "opportunity", "quotation", "order", "priceList", "portal", "report"],
   technical: ["proposal"],
@@ -101,7 +102,7 @@ export const ROLE_TEMPLATES: Record<string, { nameAr: string; nameEn: string; pe
   HR: {
     nameAr: "موارد بشرية",
     nameEn: "HR",
-    permissions: () => [...byModule("hr"), ...forResources("foundation", ["employee", "branch", "costCenter", "department"], ["view", "create", "edit"])],
+    permissions: () => [...byModule("hr"), ...forResources("foundation", ["employee", "branch", "costCenter", "department"], ["view", "create", "edit"]), ...forResources("finance", ["myExpense"], ["view", "create", "edit", "delete"])],
   },
   EMPLOYEE: {
     nameAr: "موظف",
@@ -109,6 +110,7 @@ export const ROLE_TEMPLATES: Record<string, { nameAr: string; nameEn: string; pe
     permissions: () => [
       ...forResources("hr", ["self"], ["view", "create", "edit", "delete"]),
       ...forResources("purchasing", ["myRequest"], ["view", "create", "edit", "delete"]),
+      ...forResources("finance", ["myExpense"], ["view", "create", "edit", "delete"]),
       ...forResources("foundation", ["dashboard"], ["view"]),
     ],
   },
@@ -122,6 +124,7 @@ export const ROLE_TEMPLATES: Record<string, { nameAr: string; nameEn: string; pe
       ...forResources("purchasing", ["request", "rfq", "order", "contract", "evaluation", "report"], ["view", "approve"]),
       ...forResources("hr", ["employee", "contract", "attendance", "leave", "payroll", "loan", "eosb", "report"], ["view", "approve"]),
       ...forResources("hr", ["self"], ["view", "create", "edit", "delete"]),
+      ...forResources("finance", ["myExpense"], ["create", "edit", "delete"]),
       ...forResources("foundation", ["department", "costCenter", "employee", "dashboard"], ["view"]),
     ],
   },

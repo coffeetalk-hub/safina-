@@ -26,6 +26,7 @@ registerExporter("ar-aging", () => import("@/modules/finance/exporters").then((m
 registerExporter("ap-aging", () => import("@/modules/finance/exporters").then((m) => m.apAgingExporter));
 registerExporter("assets", () => import("@/modules/finance/exporters").then((m) => m.assets));
 registerExporter("petty-cash", () => import("@/modules/finance/exporters").then((m) => m.pettyCash));
+registerExporter("expenses", () => import("@/modules/finance/exporters").then((m) => m.expenses));
 registerExporter("trial-balance", () => import("@/modules/finance/exporters").then((m) => m.trialBalanceExporter));
 registerExporter("profit-loss", () => import("@/modules/finance/exporters").then((m) => m.profitLossExporter));
 registerExporter("balance-sheet", () => import("@/modules/finance/exporters").then((m) => m.balanceSheetExporter));

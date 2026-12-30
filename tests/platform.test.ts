@@ -15,7 +15,7 @@ describe("role templates", () => {
 
   it("limit employees to their own records", () => {
     const employee = perms("EMPLOYEE");
-    for (const p of employee) expect(p, p).toMatch(/^(hr\.self|purchasing\.myRequest|foundation\.dashboard):/);
+    for (const p of employee) expect(p, p).toMatch(/^(hr\.self|purchasing\.myRequest|finance\.myExpense|foundation\.dashboard):/);
     expect(employee.has("hr.self:view")).toBe(true);
     expect(employee.has("purchasing.myRequest:create")).toBe(true);
   });
@@ -37,7 +37,8 @@ describe("role templates", () => {
   it("keep departments out of each other's modules", () => {
     for (const p of perms("SALES")) expect(p, p).not.toMatch(/^(hr|purchasing)\./);
     for (const p of perms("PURCHASING")) expect(p, p).not.toMatch(/^(hr|sales)\./);
-    for (const p of perms("HR")) expect(p, p).not.toMatch(/^(finance|sales|purchasing)\./);
+    // HR staff claim their own expenses like any employee; nothing else in finance is theirs.
+    for (const p of perms("HR")) if (!p.startsWith("finance.myExpense:")) expect(p, p).not.toMatch(/^(finance|sales|purchasing)\./);
     for (const p of perms("TECHNICAL")) expect(p, p).not.toMatch(/^(finance|sales|purchasing|hr)\./);
   });
 
