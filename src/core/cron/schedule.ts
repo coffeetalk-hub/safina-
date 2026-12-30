@@ -13,6 +13,7 @@ export const SCHEDULE: JobSchedule[] = [
   { job: "recurring-journals", every: "day", hour: 2 },
   { job: "document-alerts", every: "day", hour: 6 },
   { job: "expiry-alerts", every: "day", hour: 6 },
+  { job: "expense-reminders", every: "day", hour: 8 },
   { job: "maintenance", every: "day", hour: 3 },
   { job: "depreciation", every: "month", hour: 2 },
 ];

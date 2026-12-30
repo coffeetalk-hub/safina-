@@ -145,7 +145,7 @@ Still open in stage 1:
 - ⬜ Managers seeing their team's requests outside leave (leave is done in stage 2)
 - ⬜ Approve and reject buttons inside the email
 
-## Workflow requirements, stage 2: daily requests 🔄 (leave built and run end to end on test data; expenses not started)
+## Workflow requirements, stage 2: daily requests 🔄 (leave live; expenses built and run end to end on test data, not yet merged)
 
 Test site: Railway project `safina-staging` (own database, a copy of production taken on 30 December 2026; no email provider, so nothing is sent).
 
@@ -174,7 +174,33 @@ Not built yet in leave:
 - ⬜ Exam leave paid or unpaid by whether the study is approved (HR picks the paid or unpaid type)
 - ⬜ Click-through of the screens by HR and a line manager
 
-Expenses (second half of stage 2): ⬜ not started
+Expenses and cash advances (`/finance/expenses`, migration `20270102090000_expenses`):
+- ✅ **Expense claim** by the employee: type, amount before VAT, VAT, date, supplier, invoice number, purpose, cost center, project, receipt. Finance can file one for an employee
+- ✅ **Approval routes** (Approval policies, three new document types). Defaults added only where a company had none: up to 200 Finance alone ("petty cash custodian"); above 200 line manager then Finance; lost receipt line manager then finance manager; cash advance line manager then finance manager. With no route set up a request is refused, never auto-approved
+- ✅ **Limits are settings** (Types and rules screen): receipt required, purchase request needed above 500, approval before purchase above 200, split-purchase window 7 days, 3 working days to settle an advance
+- ✅ **No receipt, no claim**; a lost receipt needs a written explanation and takes the stricter route
+- ✅ **Checks shown to approvers** (warnings, the approver decides): duplicate invoice, split purchase, purchase made before approval, and the **remaining budget of the cost center** (approved budget, less posted spending, less approved unpaid claims)
+- ✅ **Emails:** approved (says payment follows), Finance told there is something to pay, paid, advance due and overdue (daily, to the employee and Finance), advance settled
+- ✅ **Payment by Finance** from a petty cash fund or bank account: posts expense and input VAT against cash; can be undone by the finance manager. Nobody pays their own request while self-approval is blocked
+- ✅ **Cash advance:** request before spending, pay-out posts to the employee advances account (`EMPLOYEE_ADVANCES` mapping, else employee loans), settlement against receipts returns what is left or pays the difference
+- ✅ Employees see their own requests, line managers their team's with the receipts, Finance everything. New permissions `finance.expense` and `finance.myExpense`
+- ✅ Tests: totals, routes, receipt rule, duplicates, splits, settlement, reminders, email wording (`tests/expenses.test.ts`)
+
+Before Finance can pay in production:
+- The company has **no petty cash fund and no bank account** set up; one of the two is needed to record a payment
+- The six starter expense types all post to the "other expenses" account until Finance points each at its own account
+- The budget box needs an approved budget with lines for the cost center; the one checked on the test data had none
+
+Decisions still with Operations Excellence and Finance (all are settings or policies):
+- "Up to 200 by the petty cash custodian": routed to the Accountant role, because a custodian is only named on a petty cash fund and there are none yet
+- "201 to 500 approved before the purchase": a claim is filed after the purchase, so Safina warns the approver; asking beforehand is done with a cash advance
+- Above 500 the employee is sent to a purchase request; Finance can still record such a purchase
+
+Not built yet in expenses:
+- ⬜ One claim with several receipts or lines (one receipt per claim today)
+- ⬜ Project as a list (free text today), expense claims in a foreign currency
+- ⬜ Dashboard tile for Finance (waiting for payment, advances overdue), PDF of a claim
+- ⬜ Click-through of the screens by an employee, a manager and Finance
 
 ## Known gaps / decisions to confirm
 The full list of remaining work is in `docs/HANDOFF.md`.

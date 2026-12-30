@@ -93,7 +93,7 @@ describe("approval emails", () => {
   });
 
   it("falls back to the document type code for types it does not know", () => {
-    expect(approvalMessage("APPROVED", { ...base, docType: "EXPENSE", docNumber: null }).titleEn).toBe("EXPENSE was approved");
+    expect(approvalMessage("APPROVED", { ...base, docType: "SITE_VISIT", docNumber: null }).titleEn).toBe("SITE_VISIT was approved");
   });
 });
 
@@ -117,6 +117,7 @@ describe("configurable rules", () => {
   it("gives the CEO approval rights without edit rights", () => {
     const ceo = ROLE_TEMPLATES.CEO.permissions();
     expect(ceo).toContain("hr.leave:approve");
-    expect(ceo.some((p) => p.endsWith(":edit") && !p.startsWith("hr.self"))).toBe(false);
+    // Their own leave and their own expense claims are the only things they edit.
+    expect(ceo.some((p) => p.endsWith(":edit") && !p.startsWith("hr.self") && !p.startsWith("finance.myExpense"))).toBe(false);
   });
 });

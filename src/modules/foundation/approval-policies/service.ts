@@ -2,7 +2,7 @@ import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import type { AppSession } from "@/core/auth/session";
 
-export const APPROVAL_DOC_TYPES = ["JOURNAL", "INVOICE", "CREDIT_NOTE", "BILL", "PAYMENT", "QUOTATION", "SALES_ORDER", "PURCHASE_REQUEST", "PURCHASE_ORDER", "LEAVE", "LOAN", "PAYROLL", "PETTY_CASH", "BUDGET"] as const;
+export const APPROVAL_DOC_TYPES = ["JOURNAL", "INVOICE", "CREDIT_NOTE", "BILL", "PAYMENT", "QUOTATION", "SALES_ORDER", "PURCHASE_REQUEST", "PURCHASE_ORDER", "LEAVE", "LOAN", "PAYROLL", "PETTY_CASH", "BUDGET", "EXPENSE", "EXPENSE_NO_RECEIPT", "CASH_ADVANCE"] as const;
 
 export const APPROVER_TYPES = ["ROLE", "USER", "LINE_MANAGER", "DEPARTMENT_HEAD"] as const;
 

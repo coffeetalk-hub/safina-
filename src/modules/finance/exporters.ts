@@ -8,6 +8,7 @@ import { allBills, billColumns, apAging } from "./ap/bills";
 import { allPayments, paymentColumns } from "./ap/payments";
 import { allAssets, assetColumns } from "./assets/service";
 import { allVouchers, voucherColumns } from "./petty-cash/service";
+import { allExpenses, expenseColumns } from "./expenses/service";
 import { trialBalance, profitLoss, balanceSheet, accountLedger } from "./reports/service";
 import { reportFilter } from "./reports/helpers";
 
@@ -46,6 +47,7 @@ export const arAgingExporter = make("finance.report:view", agingColumns, (s, p) 
 export const apAgingExporter = make("finance.report:view", agingColumns, (s, p) => apAging(s, new Date(p.filters.asOf || new Date().toISOString().slice(0, 10)), p.filters.partyId), "أعمار ذمم الموردين", "AP aging");
 
 export const assets = make("finance.asset:view", assetColumns, (s, p) => allAssets(s, p), "سجل الأصول الثابتة", "Fixed assets");
+export const expenses = make("finance.expense:view", expenseColumns, (s, p) => allExpenses(s, p), "المصروفات والسلف", "Expenses and advances");
 export const pettyCash = make("finance.pettyCash:view", voucherColumns, (s, p) => allVouchers(s, p), "سندات العهدة", "Petty cash vouchers");
 
 export const trialBalanceExporter = make(

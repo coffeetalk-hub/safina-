@@ -83,6 +83,7 @@ export const NAV: NavGroup[] = [
       { key: "apAging", href: "/finance/ap/aging", icon: BarChart3, permission: "finance.report:view" },
       { key: "bank", href: "/finance/bank", icon: Building, permission: "finance.bank:view" },
       { key: "pettyCash", href: "/finance/petty-cash", icon: Wallet, permission: "finance.pettyCash:view" },
+      { key: "expenses", href: "/finance/expenses", icon: Receipt, permission: ["finance.expense:view", "finance.myExpense:view"] },
       { key: "assets", href: "/finance/assets", icon: Boxes, permission: "finance.asset:view" },
       { key: "vat", href: "/finance/vat", icon: FileSpreadsheet, permission: "finance.vat:view" },
       { key: "budgets", href: "/finance/budgets", icon: PiggyBank, permission: "finance.budget:view" },

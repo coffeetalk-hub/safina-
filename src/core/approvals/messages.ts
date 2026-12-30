@@ -18,6 +18,9 @@ export const DOC_TYPE_LABELS: Record<string, Name> = {
   PAYROLL: { ar: "مسير رواتب", en: "Payroll run" },
   PETTY_CASH: { ar: "سند عهدة نقدية", en: "Petty cash voucher" },
   BUDGET: { ar: "موازنة", en: "Budget" },
+  EXPENSE: { ar: "طلب مصروف", en: "Expense claim" },
+  EXPENSE_NO_RECEIPT: { ar: "طلب مصروف بدون إيصال", en: "Expense claim without a receipt" },
+  CASH_ADVANCE: { ar: "طلب سلفة نقدية", en: "Cash advance request" },
 };
 
 export function docLabel(docType: string): Name {

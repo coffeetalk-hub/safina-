@@ -8,6 +8,27 @@ import { funds, fundSchema, voucherSchema, saveVoucher, postVoucher, reverseVouc
 import { categories, categorySchema, assetSchema, saveAsset, runDepreciation, disposeAsset } from "./assets/service";
 import { saveVatReturn, fileVatReturn } from "./vat/service";
 import { budgetSchema, saveBudget, setBudgetStatus, deleteBudget } from "./budgets/service";
+import { expenseSchema, expenseTypes, expenseTypeSchema, saveExpense, submitExpense, cancelExpense, deleteExpense, paySchema, payExpense, reversePayment, settleSchema, settleExpense } from "./expenses/service";
+import { expenseSettingsSchema, saveExpenseSettings } from "./expenses/settings";
+
+// Expenses and cash advances. "my" permissions cover the user's own requests; the service checks whose request it is.
+const MINE = (a: string) => [`finance.expense:${a}`, `finance.myExpense:${a}`] as const;
+export async function saveExpenseAction(input: unknown) {
+  const a = (input as { id?: string })?.id ? "edit" : "create";
+  return runAction({ permission: MINE(a), schema: expenseSchema }, input, async (d, s) => { const r = await saveExpense(s, d); return { id: r.id, number: r.number }; });
+}
+export async function submitExpenseAction(id: string) { return runAction({ permission: MINE("create") }, null, (_d, s) => submitExpense(s, id)); }
+export async function cancelExpenseAction(id: string) { return runAction({ permission: MINE("edit") }, null, (_d, s) => cancelExpense(s, id)); }
+export async function deleteExpenseAction(id: string) { return runAction({ permission: MINE("delete") }, null, async (_d, s) => { await deleteExpense(s, id); return { id }; }); }
+export async function payExpenseAction(input: unknown) { return runAction({ permission: "finance.expense:edit", schema: paySchema }, input, (d, s) => payExpense(s, d)); }
+export async function reverseExpensePaymentAction(id: string) { return runAction({ permission: "finance.expense:approve" }, null, (_d, s) => reversePayment(s, id)); }
+export async function settleExpenseAction(input: unknown) { return runAction({ permission: "finance.expense:edit", schema: settleSchema }, input, (d, s) => settleExpense(s, d)); }
+export async function saveExpenseTypeAction(input: unknown) {
+  const isEdit = Boolean((input as { id?: string })?.id);
+  return runAction({ permission: `finance.expense:${isEdit ? "edit" : "create"}`, schema: expenseTypeSchema }, input, (d, s) => expenseTypes.save(s, d));
+}
+export async function removeExpenseTypeAction(id: string) { return runAction({ permission: "finance.expense:delete" }, null, (_d, s) => expenseTypes.remove(s, id)); }
+export async function saveExpenseSettingsAction(input: unknown) { return runAction({ permission: "finance.expense:approve", schema: expenseSettingsSchema }, input, (d, s) => saveExpenseSettings(prisma, s.companyId, d)); }
 
 // Bank
 export async function saveBankAccountAction(input: unknown) {
