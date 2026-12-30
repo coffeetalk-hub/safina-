@@ -16,18 +16,23 @@ import { useToast } from "@/components/ui/toast";
 import { useActionError } from "@/lib/action-errors";
 import { ConfirmButton } from "@/components/forms/confirm-button";
 import { removePolicyAction, savePolicyAction } from "@/modules/foundation/approval-policies/actions";
+import { saveRoutingSettingsAction } from "@/modules/foundation/approvals/actions";
 import { formatMoney } from "@/lib/money";
 
 type Opt = { value: string; label: string };
-type Step = { roleId: string | null; userId: string | null; nameAr: string; nameEn: string };
+type ApproverType = "ROLE" | "USER" | "LINE_MANAGER" | "DEPARTMENT_HEAD";
+type Step = { approverType: ApproverType; roleId: string | null; userId: string | null; nameAr: string; nameEn: string };
+type Routing = { blockSelfApproval: boolean; departmentHeadsToCeo: boolean; remindAfterDays: number; escalateAfterDays: number };
+const APPROVER_TYPES: ApproverType[] = ["LINE_MANAGER", "DEPARTMENT_HEAD", "ROLE", "USER"];
 type Policy = { id: string; docType: string; nameAr: string; nameEn: string; minAmount: number; maxAmount: number | null; isActive: boolean; steps: (Step & { id: string; order: number; role: { nameAr: string; nameEn: string } | null })[] };
 
-const empty: Step = { roleId: null, userId: null, nameAr: "", nameEn: "" };
+const empty: Step = { approverType: "ROLE", roleId: null, userId: null, nameAr: "", nameEn: "" };
 
-export function PoliciesClient({ policies, docTypes, roles, users, can }: { policies: Policy[]; docTypes: string[]; roles: Opt[]; users: Opt[]; can: { create: boolean; edit: boolean; delete: boolean } }) {
+export function PoliciesClient({ policies, docTypes, roles, users, routing, can }: { policies: Policy[]; docTypes: string[]; roles: Opt[]; users: Opt[]; routing: Routing; can: { create: boolean; edit: boolean; delete: boolean } }) {
   const t = useTranslations("foundation.approvalPolicies");
   const tf = useTranslations("fields");
   const tc = useTranslations("common");
+  const ta = useTranslations("enums.ApproverType");
   const locale = useLocale();
   const toast = useToast();
   const errorText = useActionError();
@@ -37,11 +42,23 @@ export function PoliciesClient({ policies, docTypes, roles, users, can }: { poli
   const [form, setForm] = React.useState({ docType: docTypes[0], nameAr: "", nameEn: "", minAmount: "0", maxAmount: "", isActive: true });
   const [steps, setSteps] = React.useState<Step[]>([{ ...empty }]);
   const [loading, setLoading] = React.useState(false);
+  const [rules, setRules] = React.useState({ ...routing, remindAfterDays: String(routing.remindAfterDays), escalateAfterDays: String(routing.escalateAfterDays) });
+  const [savingRules, setSavingRules] = React.useState(false);
+
+  const saveRules = async () => {
+    setSavingRules(true);
+    const res = await saveRoutingSettingsAction({ ...rules, remindAfterDays: Number(rules.remindAfterDays || 0), escalateAfterDays: Number(rules.escalateAfterDays || 0) });
+    setSavingRules(false);
+    if (res.ok) {
+      toast.success(tc("saved"));
+      router.refresh();
+    } else toast.error(errorText(res));
+  };
 
   const openDialog = (p: Policy | null) => {
     setEditing(p);
     setForm({ docType: p?.docType ?? docTypes[0], nameAr: p?.nameAr ?? "", nameEn: p?.nameEn ?? "", minAmount: String(p?.minAmount ?? 0), maxAmount: p?.maxAmount == null ? "" : String(p.maxAmount), isActive: p?.isActive ?? true });
-    setSteps(p?.steps.map((s) => ({ roleId: s.roleId, userId: s.userId, nameAr: s.nameAr, nameEn: s.nameEn })) ?? [{ ...empty }]);
+    setSteps(p?.steps.map((s) => ({ approverType: s.approverType, roleId: s.roleId, userId: s.userId, nameAr: s.nameAr, nameEn: s.nameEn })) ?? [{ ...empty }]);
     setOpen(true);
   };
 
@@ -58,6 +75,30 @@ export function PoliciesClient({ policies, docTypes, roles, users, can }: { poli
 
   return (
     <>
+      <Card className="mb-4">
+        <CardHeader>
+          <CardTitle className="text-base">{t("routing")}</CardTitle>
+          <CardDescription>{t("routingHint")}</CardDescription>
+        </CardHeader>
+        <CardContent className="grid gap-4 sm:grid-cols-2">
+          <div className="flex items-start gap-3">
+            <Switch checked={rules.blockSelfApproval} disabled={!can.edit} onCheckedChange={(v) => setRules({ ...rules, blockSelfApproval: v })} />
+            <div><Label>{t("blockSelfApproval")}</Label><p className="text-xs text-muted-foreground">{t("blockSelfApprovalHint")}</p></div>
+          </div>
+          <div className="flex items-start gap-3">
+            <Switch checked={rules.departmentHeadsToCeo} disabled={!can.edit} onCheckedChange={(v) => setRules({ ...rules, departmentHeadsToCeo: v })} />
+            <div><Label>{t("departmentHeadsToCeo")}</Label><p className="text-xs text-muted-foreground">{t("departmentHeadsToCeoHint")}</p></div>
+          </div>
+          <div className="space-y-1"><Label>{t("remindAfterDays")}</Label><Input type="number" min={0} dir="ltr" disabled={!can.edit} value={rules.remindAfterDays} onChange={(e) => setRules({ ...rules, remindAfterDays: e.target.value })} /></div>
+          <div className="space-y-1"><Label>{t("escalateAfterDays")}</Label><Input type="number" min={0} dir="ltr" disabled={!can.edit} value={rules.escalateAfterDays} onChange={(e) => setRules({ ...rules, escalateAfterDays: e.target.value })} /></div>
+          <p className="text-xs text-muted-foreground sm:col-span-2">{t("daysHint")}</p>
+          {can.edit && (
+            <div className="sm:col-span-2">
+              <Button size="sm" onClick={saveRules} disabled={savingRules}>{savingRules && <Loader2 className="animate-spin" />} {tc("save")}</Button>
+            </div>
+          )}
+        </CardContent>
+      </Card>
       {can.create && (
         <div className="mb-4 flex justify-end">
           <Button onClick={() => openDialog(null)}>
@@ -87,7 +128,7 @@ export function PoliciesClient({ policies, docTypes, roles, users, can }: { poli
                   <li key={s.id} className="flex items-center gap-2">
                     <span className="inline-flex size-5 items-center justify-center rounded-full bg-primary/10 text-xs font-semibold text-primary">{s.order}</span>
                     {locale === "ar" ? s.nameAr : s.nameEn}
-                    <span className="text-muted-foreground">— {s.role ? (locale === "ar" ? s.role.nameAr : s.role.nameEn) : users.find((u) => u.value === s.userId)?.label ?? ""}</span>
+                    <span className="text-muted-foreground">— {s.approverType === "ROLE" ? (s.role ? (locale === "ar" ? s.role.nameAr : s.role.nameEn) : "") : s.approverType === "USER" ? (users.find((u) => u.value === s.userId)?.label ?? "") : ta(s.approverType)}</span>
                   </li>
                 ))}
               </ol>
@@ -136,14 +177,23 @@ export function PoliciesClient({ policies, docTypes, roles, users, can }: { poli
                 <div className="grid gap-2 sm:grid-cols-2">
                   <Input dir="rtl" placeholder={tf("nameAr")} value={s.nameAr} onChange={(e) => setSteps(steps.map((x, j) => (j === i ? { ...x, nameAr: e.target.value } : x)))} />
                   <Input dir="ltr" placeholder={tf("nameEn")} value={s.nameEn} onChange={(e) => setSteps(steps.map((x, j) => (j === i ? { ...x, nameEn: e.target.value } : x)))} />
-                  <Select value={s.roleId ?? "__none"} onValueChange={(v) => setSteps(steps.map((x, j) => (j === i ? { ...x, roleId: v === "__none" ? null : v, userId: v === "__none" ? x.userId : null } : x)))}>
-                    <SelectTrigger><SelectValue placeholder={tf("role")} /></SelectTrigger>
-                    <SelectContent><SelectItem value="__none">{tf("role")}: —</SelectItem>{roles.map((r) => <SelectItem key={r.value} value={r.value}>{r.label}</SelectItem>)}</SelectContent>
+                  <Select value={s.approverType} onValueChange={(v) => setSteps(steps.map((x, j) => (j === i ? { ...x, approverType: v as ApproverType, roleId: v === "ROLE" ? x.roleId : null, userId: v === "USER" ? x.userId : null } : x)))}>
+                    <SelectTrigger aria-label={tf("approverType")}><SelectValue /></SelectTrigger>
+                    <SelectContent>{APPROVER_TYPES.map((a) => <SelectItem key={a} value={a}>{ta(a)}</SelectItem>)}</SelectContent>
                   </Select>
-                  <Select value={s.userId ?? "__none"} onValueChange={(v) => setSteps(steps.map((x, j) => (j === i ? { ...x, userId: v === "__none" ? null : v, roleId: v === "__none" ? x.roleId : null } : x)))}>
-                    <SelectTrigger><SelectValue placeholder={tf("user")} /></SelectTrigger>
-                    <SelectContent><SelectItem value="__none">{tf("user")}: —</SelectItem>{users.map((u) => <SelectItem key={u.value} value={u.value}>{u.label}</SelectItem>)}</SelectContent>
-                  </Select>
+                  {s.approverType === "ROLE" && (
+                    <Select value={s.roleId ?? ""} onValueChange={(v) => setSteps(steps.map((x, j) => (j === i ? { ...x, roleId: v } : x)))}>
+                      <SelectTrigger><SelectValue placeholder={tf("role")} /></SelectTrigger>
+                      <SelectContent>{roles.map((r) => <SelectItem key={r.value} value={r.value}>{r.label}</SelectItem>)}</SelectContent>
+                    </Select>
+                  )}
+                  {s.approverType === "USER" && (
+                    <Select value={s.userId ?? ""} onValueChange={(v) => setSteps(steps.map((x, j) => (j === i ? { ...x, userId: v } : x)))}>
+                      <SelectTrigger><SelectValue placeholder={tf("user")} /></SelectTrigger>
+                      <SelectContent>{users.map((u) => <SelectItem key={u.value} value={u.value}>{u.label}</SelectItem>)}</SelectContent>
+                    </Select>
+                  )}
+                  {(s.approverType === "LINE_MANAGER" || s.approverType === "DEPARTMENT_HEAD") && <p className="self-center text-xs text-muted-foreground">{t("autoApprover")}</p>}
                 </div>
               </div>
             ))}

@@ -16,7 +16,7 @@ export function transactionOptionsFromEnv(): Prisma.PrismaClientOptions {
  */
 const SOFT_DELETE_MODELS = new Set<string>([
   "Company", "Branch", "FiscalYear", "TaxCode", "User", "Role", "ApprovalPolicy",
-  "Account", "CostCenter", "Customer", "Vendor", "Item", "Employee", "Attachment",
+  "Account", "CostCenter", "Department", "Customer", "Vendor", "Item", "Employee", "Attachment",
   "EmployeeContract", "EmployeeDocument", "LeaveRequest", "EmployeeLoan",
 ]);
 

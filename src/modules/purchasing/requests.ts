@@ -3,7 +3,7 @@ import { prisma } from "@/lib/prisma";
 import { can, type AppSession } from "@/core/auth/session";
 import { orderByFrom, skipTake, type ColumnDef, type ListParams, type PagedResult } from "@/components/data-table/types";
 import { nextDocumentNumber } from "@/core/numbering";
-import { submitForApproval } from "@/core/approvals/engine";
+import { cancelApproval, submitForApproval } from "@/core/approvals/engine";
 import { registerApprovalHooks, DOC_LINKS } from "@/modules/foundation/approvals/hooks";
 import { D } from "@/lib/money";
 
@@ -100,7 +100,7 @@ export async function cancelRequest(session: AppSession, id: string) {
   const r = await prisma.purchaseRequest.findFirst({ where: { id, companyId: session.companyId } });
   if (!r || !["DRAFT", "PENDING_APPROVAL", "APPROVED", "REJECTED"].includes(r.status)) throw new Error("INVALID_TRANSITION");
   await assertMayChange(session, "edit", r);
-  await prisma.approvalRequest.updateMany({ where: { docType: "PURCHASE_REQUEST", docId: id, status: "PENDING" }, data: { status: "CANCELLED" } });
+  await cancelApproval(prisma, { docType: "PURCHASE_REQUEST", docId: id, byUserId: session.userId });
   return prisma.purchaseRequest.update({ where: { id }, data: { status: "CANCELLED", updatedById: session.userId } });
 }
 export async function deleteRequest(session: AppSession, id: string) {

@@ -119,6 +119,33 @@ Legend: ✅ done · 🔄 in progress · ⬜ not started · ⚠️ needs your inp
 - ✅ All 13 HR pages AR/EN; employee file tabs + document add; employee self-service files leave → pending → HR approves from inbox → balance & attendance updated; HR direct reject; fill month; payroll run calculate → approve → post (journal) → pay (payment journal) → WPS CSV (14 bank rows) → payslip page + PDF; trial balance balanced after payroll; loan create → approve → disburse (journal); EOSB preview/save/PDF/cancel; settings + GOSI rates; reports incl. expiring; 18 Excel/PDF exports; cron document-alerts + notification; HR dashboard; EMPLOYEE role 403 on payroll and own-only leave list; mobile layout. Purchasing 56/56 and Sales 36/36 regressions pass; Finance 50/52 (the two misses are the cron checks in that script, which use the old sandbox secret).
 
 
+## Workflow requirements, stage 1: foundation 🔄 (built; not yet run against a database)
+
+Source: "Safina ERP workflow requirements" from Operations Excellence. Stage 1 is what the other five workflows reuse.
+
+- ✅ **Departments** (`/foundation/departments`): code, Arabic and English name, parent (divisions), head, cost center, active or closed. Only HR, the finance manager and administrators can add or change one. A department that was ever used cannot be deleted, only closed
+- ✅ **Employees** pick a department from the register; the cost center follows the department unless another is chosen. Excel import matches a department by code or name
+- ✅ **Department and cost center history** per employee (`EmployeeAssignment`), written on every change and shown on the employee file
+- ✅ **Approval steps** by role, named user, **line manager** or **department head**. Line manager and department head are found from the employee the request is about
+- ✅ **Routing rules** (Approval policies → Routing rules, all settings): nobody approves their own request; department heads go to the CEO role; reminder after 1 working day; escalation after 2. Fallback when a step has no approver: CEO role, then administrators; with neither, the submit fails with a clear message
+- ✅ **Return for correction** with a mandatory reason, next to approve and reject. The document goes back to where the requester can edit and resubmit
+- ✅ **Delegation** (My approvals → Delegation): an approver hands over for set dates; decisions are recorded as made on their behalf
+- ✅ **Reminders and escalation**: cron `approval-reminders` every 30 minutes, counting working time from HR weekend days and public holidays. Escalation lets the approver's line manager (else the CEO role) act as well
+- ✅ **Emails** in the reader's language for submitted, approval requested, approved, returned, rejected, cancelled, reminder and escalation, each linking to the request or the inbox. The "email notifications" switch in Settings now works
+- ✅ **History**: every submit, decision, cancellation, reminder and escalation is a row with name, time and comment. No screen or API edits or deletes them
+- ✅ **CEO role** template: reads widely, approves, edits nothing
+- ✅ Migration `20261230120000_departments_approval_routing`: turns department names typed on employees into department records, starts each employee's history, adds the CEO role and department permissions to existing companies. Requests already waiting are not reminded retroactively
+- ✅ `npm run db:seed:departments`: the 11 departments and cost centers from the requirements document. Dry run unless `--apply`, because the codes are still "to confirm"
+- ✅ Unit tests: approver choice and fallback, delegation, working-day counting, email wording, default rules, role templates (`tests/approvals.test.ts`)
+
+Still open in stage 1:
+- ⬜ Run the migration and click through the screens: nothing here has run against a database yet
+- ⬜ Set the `LEAVE` policy to line manager then HR (Approval policies screen); the seed still has HR only
+- ⬜ Excel and PDF export of the approval history
+- ⬜ Managers seeing their team's requests (today: own records, or everything with an HR permission)
+- ⬜ Approve and reject buttons inside the email
+- ⚠️ HR direct approve or reject of leave (outside the inbox) still sends no email; it moves to stage 2 with the leave confirmation email
+
 ## Known gaps / decisions to confirm
 The full list of remaining work is in `docs/HANDOFF.md`.
 

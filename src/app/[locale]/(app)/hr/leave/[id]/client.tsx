@@ -26,10 +26,10 @@ import { formatDateTime } from "@/lib/dates";
 type Opt = { value: string; label: string };
 type TypeOpt = Opt & { code: string; max: number | null; isPaid: boolean };
 type Bal = { leaveTypeId: string; remaining: number; entitled: number; taken: number; leaveType: { nameAr: string; nameEn: string } };
-export type LeaveDoc = { id: string; number: string; status: string; employeeId: string; employeeAr: string; employeeEn: string; leaveTypeId: string; startDate: string; endDate: string; days: number; reason: string | null; approvals: { step: number; decision: string; comment: string | null; at: string; user: { nameAr: string; nameEn: string } }[] };
+export type LeaveDoc = { id: string; number: string; status: string; employeeId: string; employeeAr: string; employeeEn: string; leaveTypeId: string; startDate: string; endDate: string; days: number; reason: string | null; approvals: { step: number; decision: string; comment: string | null; at: string; user: { nameAr: string; nameEn: string } | null }[] };
 
 export function LeaveEditor({ doc, employees, types, defaultEmployeeId, balances, perms, attachments, canAttach }: { doc: LeaveDoc | null; employees: Opt[]; types: TypeOpt[]; defaultEmployeeId: string; balances: Bal[]; perms: { create: boolean; edit: boolean; delete: boolean; approve: boolean; allEmployees: boolean }; attachments: AttachmentItem[]; canAttach: { upload: boolean; delete: boolean } }) {
-  const t = useTranslations("hr"); const tf = useTranslations("fields"); const tc = useTranslations("common");
+  const t = useTranslations("hr"); const tf = useTranslations("fields"); const tc = useTranslations("common"); const tk = useTranslations("enums");
   const locale = useLocale(); const ar = locale === "ar"; const toast = useToast(); const router = useRouter();
   const editable = !doc || doc.status === "DRAFT" || doc.status === "REJECTED";
   const today = new Date().toISOString().slice(0, 10);
@@ -70,7 +70,7 @@ export function LeaveEditor({ doc, employees, types, defaultEmployeeId, balances
           {type && <div className="flex justify-between"><span className="text-muted-foreground">{t("isPaid")}</span><Badge variant={type.isPaid ? "success" : "warning"}>{type.isPaid ? tc("yes") : tc("no")}</Badge></div>}
           {type?.max && <div className="flex justify-between"><span className="text-muted-foreground">{t("leaveTypes.maxDays")}</span><span dir="ltr">{type.max}</span></div>}
           {bal && <><div className="flex justify-between"><span className="text-muted-foreground">{t("balances.remaining")}</span><b dir="ltr" className={bal.remaining - days < 0 ? "text-red-600" : ""}>{bal.remaining}</b></div><div className="flex justify-between"><span className="text-muted-foreground">{t("balances.afterRequest")}</span><span dir="ltr">{Math.round((bal.remaining - days) * 100) / 100}</span></div></>}
-          {doc?.approvals?.length ? <div className="pt-2 border-t"><div className="font-medium mb-1">{t("leave.decisions")}</div><ul className="space-y-0.5 text-xs">{doc.approvals.map((a, i) => <li key={i}>#{a.step} {ar ? a.user.nameAr : a.user.nameEn}: <Badge variant={a.decision === "APPROVED" ? "success" : "destructive"}>{a.decision}</Badge> <span className="text-muted-foreground" dir="ltr">{formatDateTime(a.at, locale)}</span>{a.comment ? ` — ${a.comment}` : ""}</li>)}</ul></div> : null}
+          {doc?.approvals?.length ? <div className="pt-2 border-t"><div className="font-medium mb-1">{t("leave.decisions")}</div><ul className="space-y-0.5 text-xs">{doc.approvals.map((a, i) => <li key={i}>#{a.step} {a.user ? (ar ? a.user.nameAr : a.user.nameEn) : "Safina"}: <Badge variant={a.decision === "APPROVED" ? "success" : a.decision === "REJECTED" ? "destructive" : "secondary"}>{tk.has(`ApprovalActionType.${a.decision}`) ? tk(`ApprovalActionType.${a.decision}`) : a.decision}</Badge> <span className="text-muted-foreground" dir="ltr">{formatDateTime(a.at, locale)}</span>{a.comment ? ` — ${a.comment}` : ""}</li>)}</ul></div> : null}
         </CardContent></Card>
       </div>
       {(doc || canAttach.upload) && <div className="mt-4"><AttachmentsPanel entityType="LeaveRequest" entityId={doc?.id ?? null} items={doc ? attachments : []} canUpload={canAttach.upload} canDelete={canAttach.delete} pending={pending} /></div>}

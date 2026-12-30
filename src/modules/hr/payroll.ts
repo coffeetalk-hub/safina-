@@ -4,7 +4,7 @@ import { prisma, type Tx } from "@/lib/prisma";
 import type { AppSession } from "@/core/auth/session";
 import { orderByFrom, skipTake, type ColumnDef, type ListParams, type PagedResult } from "@/components/data-table/types";
 import { nextDocumentNumber } from "@/core/numbering";
-import { submitForApproval } from "@/core/approvals/engine";
+import { cancelApproval, submitForApproval } from "@/core/approvals/engine";
 import { registerApprovalHooks, DOC_LINKS } from "@/modules/foundation/approvals/hooks";
 import { postJournal, mappedAccount, type PostingLine } from "@/core/posting";
 import { D, round } from "@/lib/money";
@@ -183,7 +183,7 @@ export async function payRun(session: AppSession, id: string) {
 export async function cancelRun(session: AppSession, id: string) {
   const run = await prisma.payrollRun.findFirst({ where: { id, companyId: session.companyId } });
   if (!run || !["DRAFT", "CALCULATED", "PENDING_APPROVAL", "APPROVED"].includes(run.status)) throw new Error("INVALID_TRANSITION");
-  await prisma.approvalRequest.updateMany({ where: { docType: "PAYROLL", docId: id, status: "PENDING" }, data: { status: "CANCELLED" } });
+  await cancelApproval(prisma, { docType: "PAYROLL", docId: id, byUserId: session.userId });
   return prisma.payrollRun.update({ where: { id }, data: { status: "CANCELLED", updatedById: session.userId } });
 }
 export async function reopenRun(session: AppSession, id: string) {

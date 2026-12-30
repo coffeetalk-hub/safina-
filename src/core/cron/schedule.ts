@@ -9,6 +9,7 @@ export type JobSchedule =
 
 export const SCHEDULE: JobSchedule[] = [
   { job: "email", every: "minutes", minutes: 5 },
+  { job: "approval-reminders", every: "minutes", minutes: 30 },
   { job: "recurring-journals", every: "day", hour: 2 },
   { job: "document-alerts", every: "day", hour: 6 },
   { job: "expiry-alerts", every: "day", hour: 6 },

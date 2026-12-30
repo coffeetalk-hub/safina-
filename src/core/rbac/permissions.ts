@@ -14,7 +14,7 @@ export type Action = (typeof ACTIONS)[number];
 export const RESOURCES: Record<string, string[]> = {
   foundation: [
     "company", "branch", "fiscal", "currency", "tax", "user", "role", "audit",
-    "numbering", "approval", "account", "costCenter", "customer", "vendor", "item",
+    "numbering", "approval", "account", "costCenter", "department", "customer", "vendor", "item",
     "employee", "settings", "attachment", "import", "dashboard",
   ],
   finance: [
@@ -42,7 +42,7 @@ export function perm(module: keyof typeof RESOURCES, resource: string, action: A
 }
 
 /** Master data finance staff work with day to day. Deliberately excludes users, roles, audit, settings and the employee directory. */
-const FINANCE_MASTER_DATA = ["account", "costCenter", "customer", "vendor", "item", "tax", "branch", "fiscal", "currency", "attachment", "import", "dashboard"];
+const FINANCE_MASTER_DATA = ["account", "costCenter", "department", "customer", "vendor", "item", "tax", "branch", "fiscal", "currency", "attachment", "import", "dashboard"];
 
 /** Built-in role templates seeded for every company. */
 export const ROLE_TEMPLATES: Record<string, { nameAr: string; nameEn: string; permissions: () => Permission[] }> = {
@@ -64,6 +64,8 @@ export const ROLE_TEMPLATES: Record<string, { nameAr: string; nameEn: string; pe
     permissions: () => [
       ...byModule("finance"),
       ...forResources("foundation", FINANCE_MASTER_DATA, ["view"]),
+      // Departments are registered by HR and Finance only.
+      ...forResources("foundation", ["department"], ["create", "edit"]),
       ...forResources("sales", ["quotation", "order", "priceList", "report"], ["view", "approve"]),
       ...forResources("purchasing", ["request", "rfq", "order", "contract", "evaluation", "report"], ["view", "approve"]),
     ],
@@ -99,7 +101,7 @@ export const ROLE_TEMPLATES: Record<string, { nameAr: string; nameEn: string; pe
   HR: {
     nameAr: "موارد بشرية",
     nameEn: "HR",
-    permissions: () => [...byModule("hr"), ...forResources("foundation", ["employee", "branch", "costCenter"], ["view", "create", "edit"])],
+    permissions: () => [...byModule("hr"), ...forResources("foundation", ["employee", "branch", "costCenter", "department"], ["view", "create", "edit"])],
   },
   EMPLOYEE: {
     nameAr: "موظف",
@@ -108,6 +110,19 @@ export const ROLE_TEMPLATES: Record<string, { nameAr: string; nameEn: string; pe
       ...forResources("hr", ["self"], ["view", "create", "edit", "delete"]),
       ...forResources("purchasing", ["myRequest"], ["view", "create", "edit", "delete"]),
       ...forResources("foundation", ["dashboard"], ["view"]),
+    ],
+  },
+  /** Final approver: requests of department heads and escalations land here. Reads widely, approves, edits nothing. */
+  CEO: {
+    nameAr: "الرئيس التنفيذي",
+    nameEn: "CEO",
+    permissions: () => [
+      ...byModule("finance", ["view", "approve"]),
+      ...byModule("sales", ["view", "approve"]),
+      ...forResources("purchasing", ["request", "rfq", "order", "contract", "evaluation", "report"], ["view", "approve"]),
+      ...forResources("hr", ["employee", "contract", "attendance", "leave", "payroll", "loan", "eosb", "report"], ["view", "approve"]),
+      ...forResources("hr", ["self"], ["view", "create", "edit", "delete"]),
+      ...forResources("foundation", ["department", "costCenter", "employee", "dashboard"], ["view"]),
     ],
   },
   APPROVER: {

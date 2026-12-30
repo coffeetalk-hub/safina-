@@ -1,12 +1,14 @@
 import { createHash, timingSafeEqual } from "node:crypto";
 import { NextRequest } from "next/server";
 import { flushEmailOutbox } from "@/core/notifications";
+import { runApprovalReminders } from "@/core/approvals/engine";
 import { registerCronJob, runCronJob } from "@/core/cron";
 import { pruneExpired, runDueJobs } from "@/core/cron/runner";
 import "@/modules/finance/register";
 
 registerCronJob("email", flushEmailOutbox);
 registerCronJob("maintenance", pruneExpired);
+registerCronJob("approval-reminders", () => runApprovalReminders());
 
 const digest = (s: string) => createHash("sha256").update(s).digest();
 

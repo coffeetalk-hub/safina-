@@ -4,7 +4,7 @@ import type { ImportDefinition } from "@/core/import";
 import { customerSchema } from "../customers/service";
 import { vendorSchema } from "../vendors/service";
 import { itemSchema } from "../items/service";
-import { employeeSchema } from "../employees/service";
+import { employeeSchema, recordAssignment } from "../employees/service";
 import { allocateNumber } from "@/core/numbering";
 
 const bil = (key: string, ar: string, en: string, required = false, example?: string) => ({ key, labelAr: ar, labelEn: en, required, example });
@@ -100,7 +100,7 @@ export const employeesImport: ImportDefinition = {
     bil("phone", "الهاتف", "Phone"),
     bil("jobTitleAr", "المسمى (عربي)", "Job title (Arabic)"),
     bil("jobTitleEn", "المسمى (إنجليزي)", "Job title (English)"),
-    bil("department", "القسم", "Department"),
+    bil("department", "القسم", "Department (code or name)"),
     bil("branch", "الفرع", "Branch code", false, "MAIN"),
     bil("costCenter", "مركز التكلفة", "Cost center code"),
     bil("hireDate", "تاريخ التعيين", "Hire date", false, "2024-03-01"),
@@ -112,6 +112,8 @@ export const employeesImport: ImportDefinition = {
     const m = new Map<string, unknown>();
     (await prisma.branch.findMany({ where: { companyId: s.companyId } })).forEach((b) => m.set(`b:${b.code}`, b.id));
     (await prisma.costCenter.findMany({ where: { companyId: s.companyId } })).forEach((c) => m.set(`cc:${c.code}`, c.id));
+    // A department is matched by its code or either of its names; an unknown one is kept as text only.
+    (await prisma.department.findMany({ where: { companyId: s.companyId } })).forEach((d) => [d.code, d.nameEn, d.nameAr].forEach((k) => m.set(`d:${k.trim().toLowerCase()}`, d)));
     return m;
   },
   upsert: async (s, row, ctx) => {
@@ -120,11 +122,13 @@ export const employeesImport: ImportDefinition = {
     if (branch && !branchId) throw new Error(`Unknown branch ${branch}`);
     const costCenterId = costCenter ? (ctx.get(`cc:${costCenter}`) as string | undefined) : undefined;
     if (costCenter && !costCenterId) throw new Error(`Unknown cost center ${costCenter}`);
-    const data = employeeSchema.parse({ ...r, branchId: branchId ?? null, costCenterId: costCenterId ?? null });
+    const dept = r.department ? (ctx.get(`d:${String(r.department).trim().toLowerCase()}`) as { id: string; nameEn: string; costCenterId: string | null } | undefined) : undefined;
+    const data = employeeSchema.parse({ ...r, department: dept?.nameEn ?? r.department, departmentId: dept?.id ?? null, branchId: branchId ?? null, costCenterId: costCenterId ?? dept?.costCenterId ?? null });
     const code = data.code || (await allocateNumber(s.companyId, "EMPLOYEE"));
     const { id: _id, ...rest } = data;
     void _id;
-    await prisma.employee.upsert({ where: { companyId_code: { companyId: s.companyId, code } }, create: { ...rest, code, isSaudi: rest.nationality === "SA", companyId: s.companyId, createdById: s.userId }, update: { ...rest, code, isSaudi: rest.nationality === "SA", updatedById: s.userId } });
+    const saved = await prisma.employee.upsert({ where: { companyId_code: { companyId: s.companyId, code } }, create: { ...rest, code, isSaudi: rest.nationality === "SA", companyId: s.companyId, createdById: s.userId }, update: { ...rest, code, isSaudi: rest.nationality === "SA", updatedById: s.userId } });
+    await recordAssignment(saved, s.userId);
   },
 };
 

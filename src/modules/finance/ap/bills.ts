@@ -4,7 +4,7 @@ import type { AppSession } from "@/core/auth/session";
 import { orderByFrom, skipTake, type ColumnDef, type ListParams, type PagedResult } from "@/components/data-table/types";
 import { nextDocumentNumber } from "@/core/numbering";
 import { postJournal, reverseJournal, mappedAccount, type PostingLine } from "@/core/posting";
-import { submitForApproval } from "@/core/approvals/engine";
+import { cancelApproval, submitForApproval } from "@/core/approvals/engine";
 import { registerApprovalHooks, DOC_LINKS } from "@/modules/foundation/approvals/hooks";
 import { D, round } from "@/lib/money";
 import { computeDocument, docHeaderSchema, docWhere, OPEN_STATUSES, agingBuckets } from "../_shared/docs";
@@ -93,7 +93,7 @@ export async function cancelBill(session: AppSession, id: string) {
   const b = await prisma.vendorBill.findFirst({ where: { id, companyId: session.companyId } });
   if (!b) throw new Error("NOT_FOUND");
   if (b.status !== "DRAFT" && b.status !== "PENDING_APPROVAL") throw new Error("NOT_DRAFT");
-  await prisma.approvalRequest.updateMany({ where: { docType: "BILL", docId: id, status: "PENDING" }, data: { status: "CANCELLED" } });
+  await cancelApproval(prisma, { docType: "BILL", docId: id, byUserId: session.userId });
   return prisma.vendorBill.update({ where: { id }, data: { status: "CANCELLED", updatedById: session.userId } });
 }
 

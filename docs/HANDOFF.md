@@ -68,8 +68,12 @@ Owners: **Ops** sets up services, **Dev** writes code, **Business** decides or s
 | Email | Goes to | When |
 |---|---|---|
 | Password reset (staff and portal) | The person asking | Immediately; link works once, for one hour |
-| Approval requested | Approvers at the current step | On submit and when a step advances |
-| Approved / rejected | The requester | On the final decision |
+| Approval requested | Approvers at the current step, and anyone they delegated to | On submit and when a step advances |
+| Sent for approval | The requester | On submit |
+| Approved / returned / rejected | The requester, and the employee the request is about | On the decision, with the reason |
+| Cancelled | The approvers and the requester, except whoever cancelled | When a waiting request is withdrawn |
+| Reminder | Approvers at the current step | After 1 working day (setting) |
+| Escalation | The approver's line manager, else the CEO role | After 2 working days (setting) |
 | Employee document expiring | HR users and the employee | Daily, inside the alert window |
 | Vendor contract expiring | Purchasing users | Daily, inside the alert window |
 
@@ -88,7 +92,6 @@ UPDATE "EmailOutbox" SET status = 'FAILED', "lastError" = 'Discarded before emai
 
 ### Email work still to build
 
-- [ ] **Dev: connect the "email notifications" switch in Settings.** It saves but has no effect; `notify()` in `src/core/notifications` queues mail regardless.
 - [ ] **Dev: delete old `EmailOutbox` rows** in the daily `maintenance` job. The table grows forever and keeps reset links, which are expired but still clutter it.
 - [ ] **Dev: consider new-user invitations.** An admin sets a password by hand today, and no welcome email exists.
 - [ ] **Dev: consider emailing invoices to customers.** There is no send-invoice feature; customers download them from the portal.

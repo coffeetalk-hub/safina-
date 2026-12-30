@@ -4,7 +4,7 @@ import type { AppSession } from "@/core/auth/session";
 import { orderByFrom, skipTake, type ColumnDef, type ListParams, type PagedResult } from "@/components/data-table/types";
 import { nextDocumentNumber } from "@/core/numbering";
 import { postJournal, reverseJournal, mappedAccount, type PostingLine } from "@/core/posting";
-import { submitForApproval } from "@/core/approvals/engine";
+import { cancelApproval, submitForApproval } from "@/core/approvals/engine";
 import { registerApprovalHooks, DOC_LINKS } from "@/modules/foundation/approvals/hooks";
 import { D, round, ZERO } from "@/lib/money";
 import { computeDocument, docHeaderSchema, docWhere, OPEN_STATUSES } from "../_shared/docs";
@@ -209,7 +209,7 @@ export async function cancelInvoice(session: AppSession, id: string) {
   const inv = await prisma.customerInvoice.findFirst({ where: { id, companyId: session.companyId } });
   if (!inv) throw new Error("NOT_FOUND");
   if (inv.status !== "DRAFT" && inv.status !== "PENDING_APPROVAL") throw new Error("NOT_DRAFT");
-  await prisma.approvalRequest.updateMany({ where: { docType: "INVOICE", docId: id, status: "PENDING" }, data: { status: "CANCELLED" } });
+  await cancelApproval(prisma, { docType: "INVOICE", docId: id, byUserId: session.userId });
   return prisma.customerInvoice.update({ where: { id }, data: { status: "CANCELLED", updatedById: session.userId } });
 }
 

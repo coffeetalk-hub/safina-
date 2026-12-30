@@ -1,6 +1,9 @@
 import { z } from "zod";
 import { makeCrud, zStr, zOptStr, zDate } from "../_shared/crud";
 import { allocateNumber } from "@/core/numbering";
+import { riyadhToday } from "@/core/approvals/working-time";
+import { prisma } from "@/lib/prisma";
+import type { AppSession } from "@/core/auth/session";
 import type { ColumnDef } from "@/components/data-table/types";
 
 export const employeeSchema = z.object({
@@ -22,6 +25,7 @@ export const employeeSchema = z.object({
   jobTitleAr: zOptStr(120),
   jobTitleEn: zOptStr(120),
   department: zOptStr(80),
+  departmentId: zOptStr(40),
   managerId: zOptStr(40),
   branchId: zOptStr(40),
   costCenterId: zOptStr(40),
@@ -35,7 +39,7 @@ export const employeeSchema = z.object({
   isActive: z.coerce.boolean().default(true),
 });
 
-export const employees = makeCrud({
+const crud = makeCrud({
   model: "employee",
   resource: "employee",
   schema: employeeSchema,
@@ -46,9 +50,55 @@ export const employees = makeCrud({
   beforeSave: async (data, session, id) => {
     if (!id && !data.code) data.code = await allocateNumber(session.companyId, "EMPLOYEE");
     data.isSaudi = data.nationality === "SA";
+    if (data.departmentId) {
+      const dept = await prisma.department.findFirst({ where: { id: data.departmentId, companyId: session.companyId }, select: { nameEn: true, costCenterId: true } });
+      if (!dept) throw new Error("NOT_FOUND");
+      // The name is stored as well, for lists and reports; the cost center follows the department unless one was chosen.
+      data.department = dept.nameEn;
+      data.costCenterId = data.costCenterId ?? dept.costCenterId;
+    }
     return data;
   },
 });
+
+type Placement = { id: string; companyId: string; departmentId: string | null; costCenterId: string | null; hireDate: Date | null };
+
+/**
+ * Keeps the dated history of an employee's department and cost center. When either changes, the
+ * open row is closed the day before and a new one starts today, so old and new both stay on record.
+ * A second change on the same day corrects that day's row.
+ */
+export async function recordAssignment(emp: Placement, userId: string | null, isNew = false) {
+  const today = riyadhToday();
+  const open = await prisma.employeeAssignment.findFirst({ where: { employeeId: emp.id, endDate: null }, orderBy: { startDate: "desc" } });
+  if (open ? open.departmentId === emp.departmentId && open.costCenterId === emp.costCenterId : !emp.departmentId && !emp.costCenterId) return;
+  const placement = { departmentId: emp.departmentId, costCenterId: emp.costCenterId };
+  if (open && open.startDate >= today) {
+    await prisma.employeeAssignment.update({ where: { id: open.id }, data: placement });
+    return;
+  }
+  if (open) await prisma.employeeAssignment.update({ where: { id: open.id }, data: { endDate: new Date(today.getTime() - 86_400_000) } });
+  await prisma.employeeAssignment.create({ data: { companyId: emp.companyId, employeeId: emp.id, ...placement, startDate: !open && isNew && emp.hireDate ? emp.hireDate : today, createdById: userId } });
+}
+
+export const employees = {
+  ...crud,
+  async save(session: AppSession, input: z.infer<typeof employeeSchema>) {
+    const saved: Placement = await crud.save(session, input);
+    await recordAssignment(saved, session.userId, !input.id);
+    return saved;
+  },
+};
+
+/** Department and cost center history of one employee, newest first. */
+export async function assignmentHistory(companyId: string, employeeId: string) {
+  const rows = await prisma.employeeAssignment.findMany({ where: { companyId, employeeId }, orderBy: { startDate: "desc" } });
+  const [depts, ccs] = await Promise.all([
+    prisma.department.findMany({ where: { id: { in: rows.flatMap((r) => (r.departmentId ? [r.departmentId] : [])) } }, select: { id: true, code: true, nameAr: true, nameEn: true } }),
+    prisma.costCenter.findMany({ where: { id: { in: rows.flatMap((r) => (r.costCenterId ? [r.costCenterId] : [])) } }, select: { id: true, code: true, nameAr: true, nameEn: true } }),
+  ]);
+  return rows.map((r) => ({ id: r.id, startDate: r.startDate, endDate: r.endDate, department: depts.find((d) => d.id === r.departmentId) ?? null, costCenter: ccs.find((c) => c.id === r.costCenterId) ?? null }));
+}
 
 export function employeeColumns(tf: (k: string) => string, locale: string): ColumnDef[] {
   const ar = locale === "ar";
